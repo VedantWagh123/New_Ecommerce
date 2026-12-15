@@ -1,5 +1,6 @@
 import flashSaleModel from '../models/flashSaleModel.js';
 import productModel from '../models/productModel.js';
+import { getIO } from '../config/socket.js';
 
 /**
  * Get active Flash Sale configuration & selected products
@@ -7,14 +8,18 @@ import productModel from '../models/productModel.js';
  */
 export const getActiveFlashSale = async (req, res) => {
     try {
-        let flashSale = await flashSaleModel.findOne().sort({ createdAt: -1 }).populate('selectedProducts.productId');
+        let flashSale = await flashSaleModel
+            .findOne()
+            .sort({ createdAt: -1 })
+            .populate('selectedProducts.productId', 'name price image category subCategory sizes')
+            .lean();
         
         // If no configuration exists, seed a default one with 24 hours validity
         if (!flashSale) {
-            const defaultProducts = await productModel.find({}).limit(4);
+            const defaultProducts = await productModel.find({}).select('_id').limit(4).lean();
             const defaultEndTime = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours from now
 
-            flashSale = await flashSaleModel.create({
+            const created = await flashSaleModel.create({
                 title: 'LIMITED TIME MIDNIGHT SALE',
                 subtitle: 'Exclusive Flash Deals — Up to 40% OFF',
                 isActive: true,
@@ -29,11 +34,17 @@ export const getActiveFlashSale = async (req, res) => {
                 }))
             });
 
-            flashSale = await flashSaleModel.findById(flashSale._id).populate('selectedProducts.productId');
+            flashSale = await flashSaleModel
+                .findById(created._id)
+                .populate('selectedProducts.productId', 'name price image category subCategory sizes')
+                .lean();
         }
+
+        const isExpired = Boolean(flashSale?.endTime && new Date(flashSale.endTime).getTime() <= Date.now());
 
         res.json({
             success: true,
+            isExpired,
             flashSale
         });
     } catch (error) {
@@ -86,6 +97,14 @@ export const updateFlashSale = async (req, res) => {
         }
 
         const updated = await flashSaleModel.findById(flashSale._id).populate('selectedProducts.productId');
+
+        // Broadcast real-time update so storefront visitors immediately show newly activated or cleared deals
+        try {
+            const io = getIO();
+            io?.emit('flashSaleUpdated', updated);
+        } catch (_) {
+            // Socket optional when running scripts
+        }
 
         res.json({
             success: true,

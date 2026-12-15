@@ -20,5 +20,8 @@ const couponSchema = new mongoose.Schema({
     linkedEmail: { type: String, default: null }
 }, { timestamps: true });
 
+couponSchema.index({ code: 1, isActive: 1 });
+couponSchema.index({ createdAt: -1 });
+
 const couponModel = mongoose.models.coupon || mongoose.model('coupon', couponSchema);
 export default couponModel;

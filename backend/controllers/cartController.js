@@ -50,13 +50,15 @@ const getUserCart = async (req,res) => {
         
         const { userId } = req.body
         
-        const userData = await userModel.findById(userId)
+        const [userData, pastOrder] = await Promise.all([
+            userModel.findById(userId).select('cartData karmaScore').lean(),
+            orderModel.findOne({ userId, couponCode: 'BUNDLE20' }).select('_id').lean()
+        ]);
         if (!userData) {
             return res.json({ success: false, cartData: {} })
         }
 
-        let cartData = (await userData.cartData) || {};
-        const pastOrder = await orderModel.findOne({ userId, couponCode: 'BUNDLE20' });
+        let cartData = userData.cartData || {};
 
         res.json({ success: true, cartData, karmaScore: userData.karmaScore ?? 100, hasUsedBundle: !!pastOrder })
 

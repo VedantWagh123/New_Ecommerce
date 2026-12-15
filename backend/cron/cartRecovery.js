@@ -15,7 +15,7 @@ const startCartRecoveryCron = () => {
                 cartUpdatedAt: { $lt: thresholdTime },
                 abandonedMailSent: false,
                 cartData: { $ne: {} }
-            });
+            }).select('name email cartData abandonedMailSent').limit(200);
 
             if (abandonedUsers.length === 0) {
                 console.log('[CRON] No abandoned carts found.');
@@ -24,31 +24,39 @@ const startCartRecoveryCron = () => {
 
             console.log(`[CRON] Found ${abandonedUsers.length} abandoned carts. Processing...`);
 
+            // Collect first active product ID per user so we fetch all products in one batch query
+            const userTargets = [];
+            const emptyUserIds = [];
             for (const user of abandonedUsers) {
-                // Check if cart is actually not empty (has quantities > 0)
-                let isEmpty = true;
                 let firstProductId = null;
-
                 for (const itemId in user.cartData) {
                     for (const size in user.cartData[itemId]) {
                         if (user.cartData[itemId][size] > 0) {
-                            isEmpty = false;
                             firstProductId = itemId;
                             break;
                         }
                     }
-                    if (!isEmpty) break;
+                    if (firstProductId) break;
                 }
-
-                if (isEmpty) {
-                    // Cart was cleared by setting qty to 0
-                    user.abandonedMailSent = true;
-                    await user.save();
-                    continue;
+                if (!firstProductId) {
+                    emptyUserIds.push(user._id);
+                } else {
+                    userTargets.push({ user, firstProductId });
                 }
+            }
 
-                // Fetch product details for the email (just the first item)
-                const product = await productModel.findById(firstProductId);
+            if (emptyUserIds.length > 0) {
+                await userModel.updateMany({ _id: { $in: emptyUserIds } }, { $set: { abandonedMailSent: true } });
+            }
+
+            const firstProductIds = [...new Set(userTargets.map(t => t.firstProductId))];
+            const products = firstProductIds.length > 0
+                ? await productModel.find({ _id: { $in: firstProductIds } }).select('_id name image').lean()
+                : [];
+            const productMap = new Map(products.map(p => [p._id.toString(), p]));
+
+            for (const { user, firstProductId } of userTargets) {
+                const product = productMap.get(firstProductId.toString());
                 if (!product) continue;
 
                 const checkoutUrl = 'http://localhost:5173/cart';

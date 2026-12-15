@@ -13,6 +13,10 @@ const payoutSchema = new mongoose.Schema({
     date: { type: Number, required: true, default: Date.now }
 });
 
+payoutSchema.index({ sellerId: 1, date: -1 });
+payoutSchema.index({ deliveryPartnerId: 1, date: -1 });
+payoutSchema.index({ date: -1 });
+
 const payoutModel = mongoose.models.payout || mongoose.model('payout', payoutSchema);
 
 export default payoutModel;

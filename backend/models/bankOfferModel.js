@@ -19,6 +19,9 @@ const bankOfferSchema = new mongoose.Schema({
     date: { type: Number, default: () => Date.now() }
 });
 
+bankOfferSchema.index({ isActive: 1, appliesTo: 1, date: -1 });
+bankOfferSchema.index({ applicableProducts: 1 });
+
 const bankOfferModel = mongoose.models.bankOffer || mongoose.model("bankOffer", bankOfferSchema);
 
 export default bankOfferModel;

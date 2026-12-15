@@ -39,5 +39,12 @@ const orderSchema = new mongoose.Schema({
     }
 })
 
+orderSchema.index({ userId: 1, date: -1 });
+orderSchema.index({ userId: 1, couponCode: 1 });
+orderSchema.index({ deliveryPartnerId: 1, date: -1 });
+orderSchema.index({ status: 1, date: -1 });
+orderSchema.index({ 'items.sellerId': 1, date: -1 });
+orderSchema.index({ date: -1 });
+
 const orderModel = mongoose.models.order || mongoose.model('order', orderSchema)
 export default orderModel;

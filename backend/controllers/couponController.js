@@ -31,7 +31,7 @@ const addCoupon = async (req, res) => {
 // List all coupons
 const listCoupons = async (req, res) => {
     try {
-        const coupons = await couponModel.find({}).sort({ createdAt: -1 });
+        const coupons = await couponModel.find({}).sort({ createdAt: -1 }).lean();
         res.json({ success: true, coupons });
     } catch (error) {
         console.log(error);
@@ -68,10 +68,10 @@ const applyCoupon = async (req, res) => {
     try {
         const { code, cartData, userId } = req.body; // cartData: { [itemId]: { [size]: quantity } }
         
-        let coupon = await couponModel.findOne({ code: code.toUpperCase(), isActive: true });
+        let coupon = await couponModel.findOne({ code: code.toUpperCase(), isActive: true }).lean();
         
         if (!coupon && code.toUpperCase() === 'BUNDLE20') {
-            const pastOrder = await orderModel.findOne({ userId, couponCode: 'BUNDLE20' });
+            const pastOrder = await orderModel.findOne({ userId, couponCode: 'BUNDLE20' }).select('_id').lean();
             if (pastOrder) {
                 return res.json({ success: false, message: "You have already used this bundle discount on a previous order." });
             }
@@ -97,12 +97,18 @@ const applyCoupon = async (req, res) => {
             return res.json({ success: false, message: "You have already used this coupon on a previous order." });
         }
 
-        // Fetch products in cart
+        // Batch fetch products in cart (eliminates N+1 per-item queries)
+        const cartItemIds = Object.keys(cartData || {});
+        const dbProducts = cartItemIds.length > 0
+            ? await productModel.find({ _id: { $in: cartItemIds } }).select('_id price category subCategory').lean()
+            : [];
+        const productMap = new Map(dbProducts.map(p => [p._id.toString(), p]));
+
         let totalCartValue = 0;
         let applicableItems = []; // Array of individual item prices that match conditions
 
-        for (const itemId in cartData) {
-            const product = await productModel.findById(itemId);
+        for (const itemId of cartItemIds) {
+            const product = productMap.get(itemId);
             if (!product) continue;
 
             let itemQty = 0;

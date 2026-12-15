@@ -7,14 +7,19 @@ import { v2 as cloudinary } from "cloudinary";
 // Helper function to update product rating aggregates
 const updateProductRatingStats = async (productId) => {
   try {
-    const activeReviews = await reviewModel.find({ productId, status: 'approved' });
-    const totalReviews = activeReviews.length;
-    let averageRating = 0;
+    const [stats] = await reviewModel.aggregate([
+      { $match: { productId, status: 'approved' } },
+      {
+        $group: {
+          _id: null,
+          totalReviews: { $sum: 1 },
+          avgRating: { $avg: '$rating' }
+        }
+      }
+    ]);
 
-    if (totalReviews > 0) {
-      const sum = activeReviews.reduce((acc, curr) => acc + curr.rating, 0);
-      averageRating = Number((sum / totalReviews).toFixed(1));
-    }
+    const totalReviews = stats?.totalReviews || 0;
+    const averageRating = totalReviews > 0 ? Number(stats.avgRating.toFixed(1)) : 0;
 
     await productModel.findByIdAndUpdate(productId, {
       averageRating,
@@ -35,14 +40,18 @@ const addReview = async (req, res) => {
       return res.json({ success: false, message: "Please fill all required review fields." });
     }
 
-    // 1. Verify User
-    const user = await userModel.findById(userId);
+    // 1. Verify User, Order & Duplicate Review in parallel with lean projections
+    const [user, order, existingReview] = await Promise.all([
+      userModel.findById(userId).select('name email').lean(),
+      orderModel.findById(orderId).select('userId status items').lean(),
+      reviewModel.findOne({ productId, userId, orderId }).select('_id').lean()
+    ]);
+
     if (!user) {
       return res.json({ success: false, message: "User authentication failed." });
     }
 
     // 2. Verify Order
-    const order = await orderModel.findById(orderId);
     if (!order || order.userId !== userId) {
       return res.json({ success: false, message: "Order not found or access denied." });
     }
@@ -59,7 +68,6 @@ const addReview = async (req, res) => {
     }
 
     // 5. Prevent Duplicate Reviews for same Order + Product
-    const existingReview = await reviewModel.findOne({ productId, userId, orderId });
     if (existingReview) {
       return res.json({ success: false, message: "You have already reviewed this product for this order." });
     }
@@ -214,7 +222,7 @@ const getProductReviews = async (req, res) => {
   try {
     const { productId } = req.params;
     // Only fetch approved reviews for public view
-    const reviews = await reviewModel.find({ productId, status: 'approved' }).sort({ date: -1 });
+    const reviews = await reviewModel.find({ productId, status: 'approved' }).sort({ date: -1 }).lean();
 
     const totalReviews = reviews.length;
     let sumRating = 0;
@@ -262,7 +270,7 @@ const getProductReviews = async (req, res) => {
 const getUserEligibleReviews = async (req, res) => {
   try {
     const { userId } = req.body;
-    const userReviews = await reviewModel.find({ userId });
+    const userReviews = await reviewModel.find({ userId }).select('orderId productId').lean();
     const reviewedKeys = new Set(userReviews.map(r => `${r.orderId}_${r.productId}`));
 
     res.json({
@@ -277,7 +285,7 @@ const getUserEligibleReviews = async (req, res) => {
 // Admin: Get All Reviews
 const adminGetAllReviews = async (req, res) => {
   try {
-    const reviews = await reviewModel.find({}).sort({ date: -1 });
+    const reviews = await reviewModel.find({}).sort({ date: -1 }).lean();
     res.json({ success: true, reviews });
   } catch (error) {
     res.json({ success: false, message: error.message });

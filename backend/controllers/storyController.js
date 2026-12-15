@@ -34,7 +34,7 @@ const addStory = async (req, res) => {
 // List all stories
 const listStories = async (req, res) => {
     try {
-        const stories = await storyModel.find({});
+        const stories = await storyModel.find({}).sort({ date: -1 }).lean();
         res.json({ success: true, stories });
     } catch (error) {
         console.log(error);

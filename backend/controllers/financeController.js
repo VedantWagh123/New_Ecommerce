@@ -6,8 +6,11 @@ import { calculateSellerShare } from '../utils/financeUtils.js';
 
 export const getPlatformFinances = async (req, res) => {
     try {
-        const deliveredOrders = await orderModel.find({ status: 'Delivered' });
-        const settings = await settingsModel.findOne();
+        const [deliveredOrders, settings, allPayouts] = await Promise.all([
+            orderModel.find({ status: 'Delivered' }).select('items paymentMethod payment').lean(),
+            settingsModel.findOne().select('platformCommission').lean(),
+            payoutModel.find({}).sort({ date: -1 }).lean()
+        ]);
         const commissionRate = settings ? (settings.platformCommission / 100) : 0.10;
 
         let grossSales = 0;
@@ -43,7 +46,6 @@ export const getPlatformFinances = async (req, res) => {
             grossSales += adminTotal;
         });
 
-        const allPayouts = await payoutModel.find({}).sort({ date: -1 });
         let manualPaid = 0;
         allPayouts.forEach(p => {
             if (p.status === 'completed') {
@@ -56,12 +58,14 @@ export const getPlatformFinances = async (req, res) => {
 
         // Enrich payout requests with seller details
         const sellerIds = [...new Set(allPayouts.map(p => p.sellerId))];
-        const sellers = await userModel.find({ _id: { $in: sellerIds } });
+        const sellers = sellerIds.length > 0
+            ? await userModel.find({ _id: { $in: sellerIds } }).select('_id name storeName email').lean()
+            : [];
         const sellerMap = {};
         sellers.forEach(s => sellerMap[s._id.toString()] = s);
 
         const enrichedPayouts = allPayouts.map(p => ({
-            ...p._doc,
+            ...p,
             sellerName: sellerMap[p.sellerId]?.name || 'Unknown',
             storeName: sellerMap[p.sellerId]?.storeName || 'Unknown',
             email: sellerMap[p.sellerId]?.email || 'Unknown'

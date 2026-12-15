@@ -52,11 +52,21 @@ const productSchema = new mongoose.Schema({
     }
 })
 
-const productModel = mongoose.models.product || mongoose.model("product", productSchema);
-
-// Optimize database queries for search
-productSchema.index({ category: 1 });
+// Define indexes BEFORE compiling the model so Mongoose creates them properly
+productSchema.index({ approvalStatus: 1, date: -1 });
+productSchema.index({ sellerId: 1, approvalStatus: 1, date: -1 });
+productSchema.index({ 'trending.enabled': 1, approvalStatus: 1, 'trending.priority': 1, 'trending.approvedAt': -1 });
+productSchema.index({ bestseller: 1, approvalStatus: 1 });
+productSchema.index({ isFeatured: 1, approvalStatus: 1 });
+productSchema.index({ category: 1, subCategory: 1, price: 1 });
 productSchema.index({ subCategory: 1 });
 productSchema.index({ price: 1 });
+productSchema.index({ date: -1 });
+productSchema.index(
+  { name: 'text', description: 'text', subCategory: 'text', brand: 'text' },
+  { weights: { name: 10, subCategory: 5, brand: 4, description: 1 }, name: 'product_text_search' }
+);
+
+const productModel = mongoose.models.product || mongoose.model("product", productSchema);
 
 export default productModel;

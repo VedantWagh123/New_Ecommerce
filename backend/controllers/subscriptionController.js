@@ -14,13 +14,13 @@ export const requestSubscription = async (req, res) => {
             return res.status(400).json({ success: false, message: "User authentication required. Please login." });
         }
 
-        let user = await userModel.findById(targetUserId);
-        
+        const [user, existingSub] = await Promise.all([
+            userModel.findById(targetUserId).select('name email').lean(),
+            subscriptionModel.findOne({ userId: targetUserId }).sort({ requestDate: -1 }).lean()
+        ]);
+
         const finalUserName = user?.name || bodyName || "Valued Customer";
         const finalUserEmail = user?.email || bodyEmail || "customer@veloura.com";
-
-        // Check if user already has an active or pending subscription
-        const existingSub = await subscriptionModel.findOne({ userId: targetUserId }).sort({ requestDate: -1 });
 
         if (existingSub) {
             if (existingSub.status === 'active' && existingSub.expiryDate > Date.now()) {
@@ -106,7 +106,7 @@ export const getUserSubscriptionStatus = async (req, res) => {
  */
 export const getAdminSubscriptions = async (req, res) => {
     try {
-        const subscriptions = await subscriptionModel.find({}).sort({ requestDate: -1 });
+        const subscriptions = await subscriptionModel.find({}).sort({ requestDate: -1 }).lean();
         res.json({
             success: true,
             subscriptions

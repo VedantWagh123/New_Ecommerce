@@ -9,7 +9,7 @@ export const listBankOffers = async (req, res) => {
         const { adminView, productId, category } = req.query;
 
         let filter = adminView === 'true' ? {} : { isActive: true };
-        const offers = await bankOfferModel.find(filter).sort({ date: -1 });
+        const offers = await bankOfferModel.find(filter).sort({ date: -1 }).lean();
 
         // If this is for a specific product page, filter applicable offers
         if (adminView !== 'true' && (productId || category)) {

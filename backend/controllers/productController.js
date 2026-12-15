@@ -9,7 +9,7 @@ import { getRedisClient, isRedisAvailable, clearProductCache } from "../config/r
 const enrichProductsWithStoreName = async (products) => {
     if (!Array.isArray(products)) return products;
     const sellerIds = [...new Set(products.map(p => p.sellerId).filter(Boolean))];
-    const sellers = await userModel.find({ _id: { $in: sellerIds } }).select('_id storeName');
+    const sellers = await userModel.find({ _id: { $in: sellerIds } }).select('_id storeName').lean();
     const sellerMap = {};
     sellers.forEach(s => {
         sellerMap[s._id.toString()] = s.storeName;
@@ -122,7 +122,7 @@ const listProducts = async (req, res) => {
                 { approvalStatus: { $exists: false } },
                 { approvalStatus: null }
             ]
-        });
+        }).sort({ date: -1 }).lean();
         const products = await enrichProductsWithStoreName(dbProducts);
 
         if (isRedisAvailable()) {
@@ -171,7 +171,7 @@ const singleProduct = async (req, res) => {
             }
         }
 
-        const dbProduct = await productModel.findById(productId)
+        const dbProduct = await productModel.findById(productId).lean()
         if (!dbProduct) {
             return res.json({ success: false, message: "Product not found" });
         }
@@ -192,7 +192,7 @@ const singleProduct = async (req, res) => {
 // Admin: Get all products (including pending & rejected)
 const getAllProductsAdmin = async (req, res) => {
     try {
-        const products = await productModel.find({}).sort({ date: -1 });
+        const products = await productModel.find({}).sort({ date: -1 }).lean();
         res.json({ success: true, products });
     } catch (error) {
         console.log(error);
@@ -203,7 +203,7 @@ const getAllProductsAdmin = async (req, res) => {
 // Admin: Get pending products
 const getPendingProducts = async (req, res) => {
     try {
-        const products = await productModel.find({ approvalStatus: 'pending' }).sort({ date: -1 });
+        const products = await productModel.find({ approvalStatus: 'pending' }).sort({ date: -1 }).lean();
         res.json({ success: true, products });
     } catch (error) {
         console.log(error);
@@ -262,7 +262,7 @@ const trackProductEvent = async (req, res) => {
             return res.json({ success: false, message: "Invalid event type" });
         }
 
-        const product = await productModel.findById(productId).select('sellerId');
+        const product = await productModel.findById(productId).select('sellerId').lean();
         if (!product) {
             return res.json({ success: false, message: "Product not found" });
         }

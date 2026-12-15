@@ -16,7 +16,7 @@ const createToken = (id) => {
 const loginUser = async (req, res) => {
     try {
         const { email, password } = req.body;
-        const user = await userModel.findOne({ email });
+        const user = await userModel.findOne({ email }).select('_id password').lean();
 
         if (!user) {
             return res.json({ success: false, message: "User doesn't exists" })
@@ -173,7 +173,7 @@ const registerUser = async (req, res) => {
         const { name, email, password } = req.body;
 
         // checking user already exists or not
-        const exists = await userModel.findOne({ email });
+        const exists = await userModel.findOne({ email }).select('_id').lean();
         if (exists) {
             return res.json({ success: false, message: "User already exists" })
         }
@@ -219,7 +219,7 @@ const adminLogin = async (req, res) => {
         } 
         
         // Sub-Admin Check from DB
-        const user = await userModel.findOne({ email });
+        const user = await userModel.findOne({ email }).select('_id role password').lean();
         // Reject regular users and sellers from logging into admin panel
         if (!user || user.role === 'user' || user.role === 'seller') {
             return res.json({success:false,message:"Invalid admin credentials"})
@@ -245,7 +245,7 @@ const getSellers = async (req, res) => {
     try {
         const sellers = await userModel.find({ 
             $or: [{ isSeller: true }, { role: 'seller' }] 
-        }).select('-password').sort({ _id: -1 });
+        }).select('-password').sort({ _id: -1 }).lean();
         res.json({ success: true, sellers });
     } catch (error) {
         console.log(error);

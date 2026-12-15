@@ -25,7 +25,7 @@ export const computeTrendingStatus = (p, now = new Date()) => {
 const enrichTrendingProducts = async (products) => {
   if (!Array.isArray(products)) return [];
   const validSellerIds = [...new Set(products.map(p => p.sellerId).filter(p => p && mongoose.Types.ObjectId.isValid(p)))];
-  const sellers = validSellerIds.length > 0 ? await userModel.find({ _id: { $in: validSellerIds } }).select('_id storeName email name') : [];
+  const sellers = validSellerIds.length > 0 ? await userModel.find({ _id: { $in: validSellerIds } }).select('_id storeName email name').lean() : [];
   const sellerMap = {};
   sellers.forEach(s => {
     sellerMap[s._id.toString()] = s.storeName || s.name || s.email;
@@ -77,7 +77,7 @@ export const getActiveTrendingProducts = async (req, res) => {
           ]
         }
       ]
-    }).sort({ 'trending.priority': 1, 'trending.approvedAt': -1, date: -1 });
+    }).sort({ 'trending.priority': 1, 'trending.approvedAt': -1, date: -1 }).lean();
 
     const enriched = await enrichTrendingProducts(dbProducts);
     // Double check time-aware active filter
@@ -108,7 +108,7 @@ export const getAdminTrendingProducts = async (req, res) => {
       ];
     }
 
-    const allDbProducts = await productModel.find(query).sort({ date: -1 });
+    const allDbProducts = await productModel.find(query).sort({ date: -1 }).lean();
     const enriched = await enrichTrendingProducts(allDbProducts);
 
     // Compute summary stats

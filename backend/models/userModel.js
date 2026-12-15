@@ -49,6 +49,11 @@ const userSchema = new mongoose.Schema({
     razorpayAccountId: { type: String, default: '' }
 }, { minimize: false })
 
+userSchema.index({ isSeller: 1, sellerStatus: 1 });
+userSchema.index({ isDeliveryPartner: 1, deliveryStatus: 1, isDeliveryOnline: 1 });
+userSchema.index({ abandonedMailSent: 1, cartUpdatedAt: 1 });
+userSchema.index({ resetToken: 1 }, { sparse: true });
+
 const userModel = mongoose.models.user || mongoose.model('user',userSchema);
 
 export default userModel

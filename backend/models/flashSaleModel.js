@@ -17,5 +17,8 @@ const flashSaleSchema = new mongoose.Schema({
     ]
 }, { timestamps: true });
 
+flashSaleSchema.index({ createdAt: -1 });
+flashSaleSchema.index({ isActive: 1, endTime: 1 });
+
 const flashSaleModel = mongoose.models.flashSale || mongoose.model('flashSale', flashSaleSchema);
 export default flashSaleModel;

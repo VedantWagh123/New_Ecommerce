@@ -15,7 +15,7 @@ const getNotifications = async (req, res) => {
         const notifications = await notificationModel.find({ 
             userId: targetUserId, 
             role 
-        }).sort({ createdAt: -1 }).limit(50); // Get latest 50
+        }).sort({ createdAt: -1 }).limit(50).lean(); // Get latest 50
 
         res.json({ success: true, notifications });
     } catch (error) {

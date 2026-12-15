@@ -78,7 +78,8 @@ const getVideosFeed = async (req, res) => {
             .populate({
                 path: 'productId',
                 select: 'name price image sizes category subCategory _id storeName'
-            });
+            })
+            .lean();
 
         // Filter out videos whose products were deleted
         const validVideos = videos.filter(v => v.productId !== null);
@@ -102,7 +103,8 @@ const getMyVideos = async (req, res) => {
         
         const videos = await discoverVideoModel.find(query)
             .sort({ createdAt: -1 })
-            .populate('productId', 'name image');
+            .populate('productId', 'name image')
+            .lean();
 
         res.json({ success: true, videos });
     } catch (error) {

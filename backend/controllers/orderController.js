@@ -11,7 +11,7 @@ import { calculateSellerShare } from "../utils/financeUtils.js";
 // Helper function to notify admin and sellers when an order is placed
 const notifyOrderPlaced = async (orderId) => {
     try {
-        const order = await orderModel.findById(orderId);
+        const order = await orderModel.findById(orderId).select('_id items').lean();
         if (!order) return;
         
         // Notify admin
@@ -33,7 +33,10 @@ const notifyOrderPlaced = async (orderId) => {
 const autoAssignToDeliveryBoy = async (orderId) => {
     try {
         console.log(`[Auto-Pilot] Triggered for order: ${orderId}`);
-        const order = await orderModel.findById(orderId);
+        const [order, settings] = await Promise.all([
+            orderModel.findById(orderId),
+            settingsModel.findOne().select('autoAssignDelivery').lean()
+        ]);
         if (!order) {
             console.log(`[Auto-Pilot] Order not found in DB`);
             return;
@@ -43,8 +46,7 @@ const autoAssignToDeliveryBoy = async (orderId) => {
             return;
         }
 
-        const settings = await settingsModel.findOne() || {};
-        if (!settings.autoAssignDelivery) {
+        if (!settings || !settings.autoAssignDelivery) {
             console.log(`[Auto-Pilot] settings.autoAssignDelivery is OFF. Exiting.`);
             return;
         }
@@ -56,7 +58,7 @@ const autoAssignToDeliveryBoy = async (orderId) => {
             deliveryStatus: 'approved',
             isDeliveryOnline: true,
             name: { $regex: /vedant|vedatn/i }
-        });
+        }).select('_id name').lean();
 
         if (availablePartner) {
             console.log(`[Auto-Pilot] Found partner: ${availablePartner.name} (${availablePartner._id})`);
@@ -81,36 +83,39 @@ const autoAssignToDeliveryBoy = async (orderId) => {
     }
 };
 
-// Helper to attach sellerId and storeName to order items from Product & User collections
+// Helper to attach sellerId and storeName to order items via batched queries (eliminates N+1)
 const enrichItemsWithSellerId = async (items) => {
-    if (!Array.isArray(items)) return items;
-    return Promise.all(items.map(async (item) => {
-        const pid = item._id || item.productId;
-        let sId = item.sellerId || null;
-        let sName = item.storeName || null;
-        let razorpayAccountId = null;
+    if (!Array.isArray(items) || items.length === 0) return items;
 
-        if (pid) {
-            const dbProduct = await productModel.findById(pid);
-            if (dbProduct) {
-                if (dbProduct.sellerId) {
-                    sId = dbProduct.sellerId.toString();
-                    const sellerUser = await userModel.findById(sId);
-                    if (sellerUser) {
-                        sName = sellerUser.storeName || null;
-                        razorpayAccountId = sellerUser.razorpayAccountId || null;
-                    }
-                }
-            }
-        }
+    const productIds = [...new Set(items.map(item => item._id || item.productId).filter(Boolean))];
+    const dbProducts = productIds.length > 0
+        ? await productModel.find({ _id: { $in: productIds } }).select('_id sellerId').lean()
+        : [];
+    const productMap = new Map(dbProducts.map(p => [p._id.toString(), p]));
+
+    const sellerIds = [...new Set(
+        dbProducts
+            .map(p => (p.sellerId ? p.sellerId.toString() : null))
+            .filter(Boolean)
+    )];
+    const sellerUsers = sellerIds.length > 0
+        ? await userModel.find({ _id: { $in: sellerIds } }).select('_id storeName razorpayAccountId').lean()
+        : [];
+    const sellerMap = new Map(sellerUsers.map(u => [u._id.toString(), u]));
+
+    return items.map((item) => {
+        const pid = (item._id || item.productId)?.toString();
+        const dbProduct = pid ? productMap.get(pid) : null;
+        const sId = dbProduct?.sellerId ? dbProduct.sellerId.toString() : (item.sellerId || null);
+        const sellerUser = sId ? sellerMap.get(sId) : null;
 
         return {
             ...item,
             sellerId: sId || 'admin',
-            storeName: sName || 'Veloura Official',
-            razorpayAccountId
+            storeName: sellerUser?.storeName || item.storeName || 'Veloura Official',
+            razorpayAccountId: sellerUser?.razorpayAccountId || null
         };
-    }));
+    });
 };
 
 // --- Routing & Reservation Engine ---
@@ -556,7 +561,7 @@ const userOrders = async (req,res) => {
         
         const { userId } = req.body
 
-        const orders = await orderModel.find({ userId })
+        const orders = await orderModel.find({ userId }).lean()
         res.json({success:true,orders})
 
     } catch (error) {
@@ -623,7 +628,7 @@ const updateStatus = async (req,res) => {
 
         // AI Karma Score Logic
         if (existingOrder.status !== status && existingOrder.userId) {
-            const user = await userModel.findById(existingOrder.userId);
+            const user = await userModel.findById(existingOrder.userId).select('karmaScore').lean();
             if (user) {
                 let currentScore = user.karmaScore !== undefined ? user.karmaScore : 100;
                 let newScore = currentScore;
@@ -668,8 +673,10 @@ const deleteOrder = async (req, res) => {
 // Get Analytics Data for Admin Dashboard
 const getAdminAnalytics = async (req, res) => {
     try {
-        const orders = await orderModel.find({});
-        const totalUsers = await userModel.countDocuments();
+        const [orders, totalUsers] = await Promise.all([
+            orderModel.find({}).select('amount status date items').lean(),
+            userModel.countDocuments()
+        ]);
 
         const now = new Date();
         const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();

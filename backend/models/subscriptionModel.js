@@ -17,6 +17,9 @@ const subscriptionSchema = new mongoose.Schema({
     note: { type: String, default: '' }
 });
 
+subscriptionSchema.index({ userId: 1, requestDate: -1 });
+subscriptionSchema.index({ status: 1, requestDate: -1 });
+
 const subscriptionModel = mongoose.models.subscription || mongoose.model("subscription", subscriptionSchema);
 
 export default subscriptionModel;

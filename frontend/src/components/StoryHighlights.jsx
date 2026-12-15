@@ -1,4 +1,5 @@
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import axios from 'axios';
 import { ShopContext } from '../context/ShopContext';
 import { useNavigate } from 'react-router-dom';
@@ -26,52 +27,76 @@ const StoryHighlights = () => {
         fetchStories();
     }, [backendUrl]);
 
+    const closeStory = useCallback(() => {
+        setActiveStoryIndex(null);
+    }, []);
+
+    const nextStory = useCallback((e) => {
+        if (e) e.stopPropagation();
+        setActiveStoryIndex((prev) => {
+            if (prev === null) return null;
+            if (prev < stories.length - 1) return prev + 1;
+            return null;
+        });
+    }, [stories.length]);
+
+    const prevStory = useCallback((e) => {
+        if (e) e.stopPropagation();
+        setActiveStoryIndex((prev) => {
+            if (prev === null || prev <= 0) return prev;
+            return prev - 1;
+        });
+    }, []);
+
     // Handle Story Timer Progress
     useEffect(() => {
         let timer;
         if (activeStoryIndex !== null) {
-            setProgress(0); // Reset progress on new story
+            setProgress(0);
             timer = setInterval(() => {
                 setProgress((prev) => {
                     if (prev >= 100) {
-                        // Move to next story when progress reaches 100%
                         clearInterval(timer);
                         if (activeStoryIndex < stories.length - 1) {
                             setActiveStoryIndex(activeStoryIndex + 1);
                         } else {
-                            setActiveStoryIndex(null); // Close if it's the last story
+                            setActiveStoryIndex(null);
                         }
                         return 0;
                     }
-                    return prev + 1; // 1% every 50ms = 5 seconds total per story
+                    return prev + 1; // 1% every 50ms = 5 seconds per story
                 });
             }, 50);
         }
         return () => clearInterval(timer);
     }, [activeStoryIndex, stories.length]);
 
+    // Lock body scroll & enable Esc / Arrow keys while modal is open
+    useEffect(() => {
+        if (activeStoryIndex === null) return undefined;
+
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                closeStory();
+            } else if (e.key === 'ArrowRight') {
+                nextStory();
+            } else if (e.key === 'ArrowLeft') {
+                prevStory();
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.body.style.overflow = prevOverflow;
+            window.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [activeStoryIndex, closeStory, nextStory, prevStory]);
+
     const handleStoryClick = (index) => {
         setActiveStoryIndex(index);
-    };
-
-    const closeStory = () => {
-        setActiveStoryIndex(null);
-    };
-
-    const nextStory = (e) => {
-        e.stopPropagation();
-        if (activeStoryIndex < stories.length - 1) {
-            setActiveStoryIndex(activeStoryIndex + 1);
-        } else {
-            closeStory();
-        }
-    };
-
-    const prevStory = (e) => {
-        e.stopPropagation();
-        if (activeStoryIndex > 0) {
-            setActiveStoryIndex(activeStoryIndex - 1);
-        }
     };
 
     const handleActionClick = (link, e) => {
@@ -91,6 +116,8 @@ const StoryHighlights = () => {
     };
 
     if (stories.length === 0) return null;
+
+    const activeStory = activeStoryIndex !== null ? stories[activeStoryIndex] : null;
 
     return (
         <div className="w-full max-w-[1060px] mx-auto bg-[#FFFDF9]/90 backdrop-blur-md rounded-2xl border border-[#EDE2D4] px-3 sm:px-5 py-2.5 shadow-[0_10px_28px_rgba(6,78,69,0.06)]">
@@ -150,83 +177,115 @@ const StoryHighlights = () => {
                 </button>
             </div>
 
-            {/* Full Screen Story Modal */}
-            {activeStoryIndex !== null && (
-                <div className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center animate-fade-in backdrop-blur-md">
-                    <div className="relative w-full h-full sm:w-[400px] sm:h-[90vh] sm:rounded-3xl overflow-hidden bg-gray-900 shadow-2xl flex flex-col">
-                        
-                        {/* Progress Bar Container */}
-                        <div className="absolute top-4 left-4 right-4 flex gap-1 z-50">
-                            {stories.map((_, idx) => (
-                                <div key={idx} className="h-1 flex-1 bg-white/30 rounded-full overflow-hidden">
-                                    <div 
-                                        className="h-full bg-white transition-all duration-75 ease-linear rounded-full"
-                                        style={{ 
-                                            width: idx === activeStoryIndex ? `${progress}%` : (idx < activeStoryIndex ? '100%' : '0%') 
-                                        }}
-                                    />
-                                </div>
-                            ))}
-                        </div>
-
-                        {/* Top Header */}
-                        <div className="absolute top-8 left-4 right-4 flex items-center justify-between z-50">
-                            <div className="flex items-center gap-2">
-                                <div className="w-8 h-8 rounded-full overflow-hidden border border-white/50">
-                                    <img src={stories[activeStoryIndex].image} className="w-full h-full object-cover" alt={stories[activeStoryIndex].title || 'Forever Fashion style story'} />
-                                </div>
-                                <span className="text-white text-xs font-bold drop-shadow-md">
-                                    {stories[activeStoryIndex].title}
-                                </span>
+            {/* Viewport-Centered Story Modal via Portal (escapes backdrop-blur/overflow-hidden containing block) */}
+            {activeStory &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={activeStory.title || 'Forever Fashion Style Story'}
+                        onClick={closeStory}
+                        className="fixed inset-0 z-[110] bg-black/85 backdrop-blur-md flex items-center justify-center p-0 sm:p-6"
+                    >
+                        <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="group relative w-full h-[100dvh] sm:w-[min(90vw,390px)] sm:h-[min(86dvh,680px)] sm:rounded-3xl overflow-hidden bg-gray-950 border-0 sm:border sm:border-white/15 shadow-[0_30px_80px_rgba(0,0,0,0.6)] flex flex-col"
+                        >
+                            {/* Progress Bar Container */}
+                            <div className="absolute top-4 left-4 right-4 flex gap-1.5 z-50">
+                                {stories.map((_, idx) => (
+                                    <div key={idx} className="h-1 flex-1 bg-white/30 rounded-full overflow-hidden">
+                                        <div
+                                            className="h-full bg-white transition-all duration-75 ease-linear rounded-full"
+                                            style={{
+                                                width:
+                                                    idx === activeStoryIndex
+                                                        ? `${progress}%`
+                                                        : idx < activeStoryIndex
+                                                            ? '100%'
+                                                            : '0%',
+                                            }}
+                                        />
+                                    </div>
+                                ))}
                             </div>
-                            <button onClick={closeStory} className="text-white hover:bg-white/20 p-1.5 rounded-full transition-colors cursor-pointer">
-                                <X className="w-5 h-5" />
-                            </button>
-                        </div>
 
-                        {/* Story Image */}
-                        <img 
-                            src={stories[activeStoryIndex].image} 
-                            alt="Story content" 
-                            className="w-full h-full object-cover absolute inset-0 z-0"
-                        />
-                        
-                        {/* Dark Gradient Overlay for text readability */}
-                        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/80 z-10 pointer-events-none" />
+                            {/* Top Header */}
+                            <div className="absolute top-8 left-4 right-4 flex items-center justify-between z-50">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className="w-8 h-8 rounded-full overflow-hidden border border-white/60 shrink-0">
+                                        <img
+                                            src={activeStory.image}
+                                            className="w-full h-full object-cover"
+                                            alt={activeStory.title || 'Forever Fashion style story'}
+                                        />
+                                    </div>
+                                    <span className="text-white text-xs font-bold drop-shadow-md truncate">
+                                        {activeStory.title}
+                                    </span>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={closeStory}
+                                    aria-label="Close story"
+                                    className="text-white bg-black/30 hover:bg-black/55 p-1.5 rounded-full transition-colors cursor-pointer shrink-0"
+                                >
+                                    <X className="w-5 h-5" />
+                                </button>
+                            </div>
 
-                        {/* Navigation Click Areas */}
-                        <div className="absolute inset-0 z-20 flex">
-                            <div className="w-1/3 h-full cursor-pointer" onClick={prevStory} />
-                            <div className="w-2/3 h-full cursor-pointer" onClick={nextStory} />
-                        </div>
+                            {/* Story Image */}
+                            <img
+                                src={activeStory.image}
+                                alt={activeStory.title || 'Story content'}
+                                className="w-full h-full object-cover absolute inset-0 z-0"
+                            />
 
-                        {/* Bottom Action Area */}
-                        <div className="absolute bottom-6 left-0 right-0 z-50 flex justify-center px-6">
-                            <button 
-                                onClick={(e) => handleActionClick(stories[activeStoryIndex].link, e)}
-                                className="w-full max-w-[250px] bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/40 text-white font-bold text-sm py-3.5 rounded-full flex items-center justify-center gap-2 transition-all group shadow-xl uppercase tracking-widest cursor-pointer"
+                            {/* Dark Gradient Overlay for text readability */}
+                            <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/80 z-10 pointer-events-none" />
+
+                            {/* Tap Navigation Areas (Left/Right) */}
+                            <div className="absolute inset-0 z-20 flex">
+                                <div className="w-1/3 h-full cursor-pointer" onClick={prevStory} />
+                                <div className="w-2/3 h-full cursor-pointer" onClick={nextStory} />
+                            </div>
+
+                            {/* Bottom Action Area */}
+                            <div className="absolute bottom-6 left-0 right-0 z-50 flex justify-center px-6">
+                                <button
+                                    type="button"
+                                    onClick={(e) => handleActionClick(activeStory.link, e)}
+                                    className="w-full max-w-[250px] bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/40 text-white font-bold text-sm py-3 rounded-full flex items-center justify-center gap-2 transition-all group/cta shadow-xl uppercase tracking-widest cursor-pointer"
+                                >
+                                    <span>Shop Now</span>
+                                    <ChevronRight className="w-4 h-4 group-hover/cta:translate-x-1 transition-transform" />
+                                </button>
+                            </div>
+
+                            {/* Desktop Side Nav Arrows */}
+                            {activeStoryIndex > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={prevStory}
+                                    aria-label="Previous story"
+                                    className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-50 bg-black/45 hover:bg-black/70 text-white p-2 rounded-full cursor-pointer opacity-80 hover:opacity-100 transition-all"
+                                >
+                                    <ChevronLeft className="w-5 h-5" />
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={nextStory}
+                                aria-label="Next story"
+                                className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-50 bg-black/45 hover:bg-black/70 text-white p-2 rounded-full cursor-pointer opacity-80 hover:opacity-100 transition-all"
                             >
-                                Shop Now 
-                                <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                                <ChevronRight className="w-5 h-5" />
                             </button>
                         </div>
-                        
-                        {/* Desktop Side Nav Arrows */}
-                        <button 
-                            onClick={prevStory}
-                            className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-50 bg-black/40 hover:bg-black/60 text-white p-2 rounded-full cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                            <ChevronLeft className="w-6 h-6" />
-                        </button>
-                        <button 
-                            onClick={nextStory}
-                            className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-50 bg-black/40 hover:bg-black/60 text-white p-2 rounded-full cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                            <ChevronRight className="w-6 h-6" />
-                        </button>
-                    </div>
-                </div>
-            )}
+                    </div>,
+                    document.body
+                )}
         </div>
     );
 };

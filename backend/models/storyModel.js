@@ -8,5 +8,7 @@ const storySchema = new mongoose.Schema({
     date: { type: Number, required: true }
 });
 
+storySchema.index({ isActive: 1, date: -1 });
+
 const storyModel = mongoose.models.story || mongoose.model("story", storySchema);
 export default storyModel;

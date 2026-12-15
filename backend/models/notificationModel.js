@@ -10,5 +10,8 @@ const notificationSchema = new mongoose.Schema({
     createdAt: { type: Number, default: Date.now }
 });
 
+notificationSchema.index({ userId: 1, role: 1, createdAt: -1 });
+notificationSchema.index({ userId: 1, role: 1, isRead: 1 });
+
 const notificationModel = mongoose.models.notification || mongoose.model('notification', notificationSchema);
 export default notificationModel;
