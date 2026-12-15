@@ -1,8 +1,9 @@
-import React, { useContext, useEffect, useState, useRef, useCallback } from 'react';
+import { useContext, useEffect, useState, useRef, useCallback } from 'react';
 import { ShopContext } from '../context/ShopContext';
 import Title from '../components/Title';
 import axios from 'axios';
 import OrderDetailsModal from '../components/OrderDetailsModal';
+import Seo from '../components/Seo';
 import { getStatusBadgeStyle } from '../utils/orderStatus';
 import { useLocation } from 'react-router-dom';
 
@@ -122,10 +123,15 @@ const Orders = () => {
 
 
   return (
-    <div className='border-t pt-10 pb-20 min-h-[75vh]'>
+    <div className='border-t border-[#EDE2D4] pt-10 pb-20 min-h-[75vh]'>
+      <Seo
+        title="My Orders | Forever Fashion"
+        description="Track and manage your Forever Fashion orders."
+        noindex
+      />
       <div className='flex items-center justify-between mb-6'>
         <div className='text-2xl sm:text-3xl font-bold tracking-tight'>
-          <Title text1={'MY'} text2={'ORDERS'} />
+          <Title as="h1" text1={'MY'} text2={'ORDERS'} />
         </div>
         {orders.length > 0 && (
           <button 
@@ -157,7 +163,7 @@ const Orders = () => {
           <p className='text-sm text-gray-500 mb-6 max-w-sm'>You haven't placed any orders yet. Start exploring our latest products!</p>
           <button 
             onClick={() => navigate('/collection')}
-            className='bg-black text-white text-sm font-semibold px-6 py-3 rounded-xl hover:bg-gray-800 transition-all cursor-pointer'
+            className='bg-[#064E45] hover:bg-[#043B34] text-white text-sm font-semibold px-7 py-3 rounded-full transition-all cursor-pointer shadow-sm'
           >
             Start Shopping
           </button>
@@ -175,13 +181,13 @@ const Orders = () => {
             return (
               <div 
                 key={order._id} 
-                className='p-5 border border-gray-100 rounded-2xl bg-white shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between'
+                className='p-5 border border-[#EDE2D4] rounded-2xl bg-[#FFFDF9] shadow-2xs hover:shadow-md hover:border-[#064E45]/30 transition-all flex flex-col justify-between'
               >
                 <div>
-                    <div className='flex items-center justify-between border-b pb-3 mb-3'>
+                    <div className='flex items-center justify-between border-b border-[#EDE2D4] pb-3 mb-3'>
                     <div>
-                        <span className='text-xs text-gray-400 uppercase tracking-wider font-semibold'>Order ID</span>
-                        <p className='text-sm font-bold text-gray-900 font-mono'>#{order._id?.slice(-8)?.toUpperCase() || order._id}</p>
+                        <span className='text-xs text-[#686868] uppercase tracking-wider font-semibold'>Order ID</span>
+                        <p className='text-sm font-bold text-[#171717] font-mono'>#{order._id?.slice(-8)?.toUpperCase() || order._id}</p>
                     </div>
                     <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${getStatusBadgeStyle(currentStatus)}`}>
                         {currentStatus}
@@ -191,30 +197,30 @@ const Orders = () => {
                     <div className='flex items-center gap-3 mb-4'>
                         <div className="flex -space-x-2">
                             {order.items.slice(0, 3).map((item, idx) => (
-                                <img key={idx} src={item.image?.[0]} alt="" className="w-10 h-12 object-cover rounded border border-gray-200 bg-white" />
+                                <img key={idx} src={item.image?.[0]} loading="lazy" decoding="async" alt={item.name || 'Ordered product'} className="w-10 h-12 object-cover rounded-lg border border-[#EDE2D4] bg-white" />
                             ))}
                             {order.items.length > 3 && (
-                                <div className="w-10 h-12 rounded border border-gray-200 bg-gray-50 flex items-center justify-center text-[10px] font-bold text-gray-500 z-10">
+                                <div className="w-10 h-12 rounded-lg border border-[#EDE2D4] bg-[#FFF7ED] flex items-center justify-center text-[10px] font-bold text-[#686868] z-10">
                                     +{order.items.length - 3}
                                 </div>
                             )}
                         </div>
-                        <div className="text-xs text-gray-500">
-                            <p className="font-semibold text-gray-900">{order.items.length} {order.items.length === 1 ? 'Item' : 'Items'}</p>
+                        <div className="text-xs text-[#686868]">
+                            <p className="font-semibold text-[#171717]">{order.items.length} {order.items.length === 1 ? 'Item' : 'Items'}</p>
                             <p>{orderDateStr}</p>
                         </div>
                     </div>
                 </div>
 
-                <div className='flex items-center justify-between mt-auto pt-3 border-t border-gray-50'>
+                <div className='flex items-center justify-between mt-auto pt-3 border-t border-[#EDE2D4]'>
                   <div>
-                    <p className='text-xs text-gray-500'>Total Amount</p>
-                    <p className='text-sm font-bold text-gray-900'>{currency}{order.amount?.toFixed(2)}</p>
+                    <p className='text-xs text-[#686868]'>Total Amount</p>
+                    <p className='text-sm font-bold text-[#064E45]'>{currency}{order.amount?.toFixed(2)}</p>
                   </div>
                   
                   <button 
                     onClick={() => setSelectedOrder(order)} 
-                    className='bg-black hover:bg-gray-800 text-white px-4 py-2 text-xs font-bold rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer'
+                    className='bg-[#064E45] hover:bg-[#043B34] text-white px-4 py-2 text-xs font-bold rounded-full transition-all shadow-sm active:scale-95 cursor-pointer'
                   >
                     View Order Details
                   </button>

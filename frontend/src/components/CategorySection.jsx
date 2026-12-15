@@ -1,5 +1,6 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+import { assets } from '../assets/assets';
 
 const categoryData = [
   {
@@ -7,116 +8,162 @@ const categoryData = [
     title: 'Men',
     tagline: 'Classic & Modern',
     categoryName: 'Men',
-    image: 'https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?q=80&w=800&auto=format&fit=crop'
+    cardBg: 'from-[#EFF6F0] to-[#F7FBF8]',
+    cardBorder: 'border-[#DDECE1] hover:border-[#0B6B3F]/40',
+    thumbBg: 'bg-[#EFF6F0]',
+    arrowColor: 'text-[#0B6B3F]',
+    portrait: true,
+    image: assets.cat_card_men
   },
   {
     id: 'women',
     title: 'Women',
     tagline: 'Elegance & Comfort',
     categoryName: 'Women',
-    image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=800&auto=format&fit=crop'
+    cardBg: 'from-[#FCF0F2] to-[#FFF7F8]',
+    cardBorder: 'border-[#F4DCE1] hover:border-[#D6455D]/40',
+    thumbBg: 'bg-[#FBE4E8]',
+    arrowColor: 'text-[#D6455D]',
+    portrait: true,
+    image: assets.cat_card_women
   },
   {
     id: 'kids',
     title: 'Kids',
     tagline: 'Playful Style',
     categoryName: 'Kids',
-    image: 'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?q=80&w=800&auto=format&fit=crop'
+    cardBg: 'from-[#EDF3FC] to-[#F6F9FE]',
+    cardBorder: 'border-[#DAE5F6] hover:border-[#2563EB]/40',
+    thumbBg: 'bg-[#F3F7FD]',
+    arrowColor: 'text-[#2563EB]',
+    portrait: true,
+    image: assets.cat_card_kids
   },
   {
     id: 'footwear',
     title: 'Footwear',
     tagline: 'Step in Style',
     categoryName: 'Footwear',
-    image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=800&auto=format&fit=crop'
+    cardBg: 'from-[#FDF2EA] to-[#FFF9F4]',
+    cardBorder: 'border-[#F5E0D0] hover:border-[#E06336]/40',
+    thumbBg: 'bg-[#FCEAD9]',
+    arrowColor: 'text-[#E06336]',
+    portrait: false,
+    image: assets.cat_card_footwear
   },
   {
     id: 'accessories',
     title: 'Accessories',
     tagline: 'Finishing Touches',
     categoryName: 'Accessories',
-    image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=800&auto=format&fit=crop'
+    cardBg: 'from-[#F2EEFC] to-[#F9F7FE]',
+    cardBorder: 'border-[#E3DBF7] hover:border-[#6D4BC4]/40',
+    thumbBg: 'bg-[#F6F3FD]',
+    arrowColor: 'text-[#6D4BC4]',
+    portrait: false,
+    image: assets.cat_card_accessories
   },
   {
     id: 'jewellery',
     title: 'Jewellery',
     tagline: 'Timeless Shine',
     categoryName: 'Jewellery',
-    image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?q=80&w=800&auto=format&fit=crop'
+    cardBg: 'from-[#FBF4E9] to-[#FFFBF5]',
+    cardBorder: 'border-[#F0E2CD] hover:border-[#B47D2C]/40',
+    thumbBg: 'bg-[#FDF8F0]',
+    arrowColor: 'text-[#B47D2C]',
+    portrait: false,
+    image: assets.cat_card_jewellery
   },
   {
     id: 'winterwear',
     title: 'Winterwear',
     tagline: 'Warm & Cozy',
     categoryName: 'Winterwear',
-    image: 'https://images.unsplash.com/photo-1548883354-7622d03aca27?q=80&w=800&auto=format&fit=crop'
+    cardBg: 'from-[#EEF3FA] to-[#F7FAFE]',
+    cardBorder: 'border-[#DDE6F4] hover:border-[#3B5998]/40',
+    thumbBg: 'bg-[#F2F6FC]',
+    arrowColor: 'text-[#3B5998]',
+    portrait: false,
+    image: assets.cat_card_winterwear
   },
   {
     id: 'sportswear',
     title: 'Sportswear',
     tagline: 'Active Fit',
     categoryName: 'Sportswear',
-    image: 'https://images.unsplash.com/photo-1518310383802-640c2de311b2?q=80&w=800&auto=format&fit=crop'
-  },
-  {
-    id: 'ethnicwear',
-    title: 'Ethnic Wear',
-    tagline: 'Heritage Fashion',
-    categoryName: 'Ethnic Wear',
-    image: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?q=80&w=800&auto=format&fit=crop'
-  },
-  {
-    id: 'essentials',
-    title: 'Fashion Essentials',
-    tagline: 'Daily Must-Haves',
-    categoryName: 'Fashion Essentials',
-    image: 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?q=80&w=800&auto=format&fit=crop'
+    cardBg: 'from-[#ECF5EE] to-[#F5FAF6]',
+    cardBorder: 'border-[#DAEADF] hover:border-[#0B6B3F]/40',
+    thumbBg: 'bg-[#F2F8F4]',
+    arrowColor: 'text-[#0B6B3F]',
+    portrait: false,
+    image: assets.cat_card_sportswear
   }
 ];
 
 const CategorySection = () => {
-  const navigate = useNavigate();
-
-  const handleCategoryClick = (categoryName) => {
-    navigate('/collection', { state: { category: categoryName } });
-  };
-
   return (
-    <section className="bg-white py-16 sm:py-24 px-4 sm:px-8">
+    <section
+      aria-label="Popular Categories"
+      className="my-6 sm:my-8 bg-[#FFFDF9] rounded-[24px] sm:rounded-[30px] border border-[#EDE2D4]/85 py-7 sm:py-9 px-4 sm:px-7 shadow-[0_14px_40px_rgba(23,23,23,0.04)]"
+    >
       <div className="max-w-7xl mx-auto">
         {/* Section Header */}
-        <div className="flex justify-between items-center mb-6 sm:mb-8">
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-900">Popular Categories</h2>
-          <span 
-            onClick={() => navigate('/collection')}
-            className="text-blue-600 font-medium cursor-pointer hover:underline text-sm sm:text-base flex items-center gap-1"
+        <div className="flex justify-between items-center mb-5 sm:mb-6 gap-3">
+          <h2 className="text-xl sm:text-[26px] font-editorial font-semibold text-[#171717] tracking-tight flex items-center">
+            <span>Popular Categories</span>
+            <span aria-hidden="true" className="text-[#0B6B3F] font-sans font-semibold text-base sm:text-lg ml-2 tracking-tight">
+              {'//'}
+            </span>
+          </h2>
+
+          <Link
+            to="/collection"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#D8CFC3] bg-white hover:border-[#0B6B3F] hover:text-[#0B6B3F] px-3.5 sm:px-4 py-1.5 text-xs font-semibold text-[#171717] transition-all shadow-2xs cursor-pointer shrink-0"
           >
-            View All 
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
-          </span>
+            <span>View All</span>
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </Link>
         </div>
 
-        {/* Category Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-          {categoryData.slice(0, 8).map((cat, index) => (
-            <div
+        {/* Soft Pastel Gradient Category Pill Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {categoryData.map((cat) => (
+            <Link
               key={cat.id}
-              onClick={() => handleCategoryClick(cat.categoryName)}
-              className="flex items-center p-3 sm:p-4 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow cursor-pointer group"
+              to={`/collection?category=${encodeURIComponent(cat.categoryName)}`}
+              className={`w-full text-left flex items-center justify-between gap-2.5 p-2.5 sm:p-3 bg-gradient-to-r ${cat.cardBg} border ${cat.cardBorder} rounded-[18px] sm:rounded-[20px] shadow-[0_4px_14px_rgba(23,23,23,0.03)] hover:shadow-[0_10px_24px_rgba(23,23,23,0.07)] hover:-translate-y-0.5 transition-all duration-300 cursor-pointer group`}
             >
-              <div className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 bg-gray-50 rounded-xl overflow-hidden flex items-center justify-center">
-                <img
-                  src={cat.image}
-                  alt={cat.title}
-                  loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-500 ease-in-out group-hover:scale-110"
-                />
+              <div className="flex items-center min-w-0 flex-1">
+                <div className={`w-14 h-12 sm:w-[66px] sm:h-[58px] flex-shrink-0 ${cat.thumbBg} rounded-[14px] overflow-hidden flex items-center justify-center border border-white/95 shadow-[0_3px_10px_rgba(0,0,0,0.03)]`}>
+                  <img
+                    src={cat.image}
+                    alt={`${cat.title} — ${cat.tagline}`}
+                    loading="lazy"
+                    decoding="async"
+                    className={`w-full h-full object-cover ${
+                      cat.portrait ? 'object-top' : 'object-center'
+                    } transition-transform duration-500 ease-out group-hover:scale-110`}
+                  />
+                </div>
+                <div className="ml-3 min-w-0">
+                  <h3 className="text-[13px] sm:text-sm font-bold text-[#171717] truncate">
+                    {cat.title}
+                  </h3>
+                  <p className="text-[11px] sm:text-xs text-[#686868] mt-0.5 truncate">
+                    {cat.tagline}
+                  </p>
+                </div>
               </div>
-              <div className="ml-4">
-                <h3 className="text-base sm:text-lg font-bold text-gray-900">{cat.title}</h3>
-                <p className="text-xs sm:text-sm text-gray-500 mt-0.5">{cat.tagline}</p>
-              </div>
-            </div>
+
+              {/* Clean Circular Arrow Pill Matching Pastel Accent */}
+              <span
+                aria-hidden="true"
+                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white ${cat.arrowColor} flex items-center justify-center shrink-0 shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-transform duration-300 group-hover:translate-x-0.5`}
+              >
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.2} />
+              </span>
+            </Link>
           ))}
         </div>
       </div>

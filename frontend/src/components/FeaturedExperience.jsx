@@ -1,8 +1,7 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import featured_1 from '../assets/featured_1.png';
-import featured_2 from '../assets/featured_2.png';
-import featured_3 from '../assets/featured_3.png';
+import featured_1 from '../assets/featured_1.webp';
+import featured_2 from '../assets/featured_2.webp';
+import featured_3 from '../assets/featured_3.webp';
 
 const banners = [
   {

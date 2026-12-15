@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import { useContext, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShopContext } from '../context/ShopContext';
 import axios from 'axios';
@@ -7,6 +7,8 @@ import {
     Camera, Shirt, Flame, Bell, CheckCircle2, ArrowRight, RefreshCw, X, CreditCard, QrCode, ShieldCheck, Lock, Clock
 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import Seo from '../components/Seo';
+import { buildBreadcrumbSchema, getSiteOrigin } from '../utils/seo';
 
 const Membership = () => {
     const navigate = useNavigate();
@@ -83,6 +85,18 @@ const Membership = () => {
 
     return (
         <div className="py-8 space-y-16 max-w-6xl mx-auto text-zinc-300 font-sans relative animate-fade-in">
+            <Seo
+                title="Forever VIP Membership — Free Express Delivery & 10% Extra Off"
+                description="Unlock Forever VIP Membership for free express shipping, extra 10% checkout savings, early access drops, and price drop alerts."
+                canonicalPath="/membership"
+                structuredData={buildBreadcrumbSchema(
+                    [
+                        { name: 'Home', path: '/' },
+                        { name: 'VIP Membership', path: '/membership' },
+                    ],
+                    getSiteOrigin()
+                )}
+            />
             {/* Ambient Background Glows */}
             <div className="absolute top-0 left-1/4 w-96 h-96 bg-yellow-500/10 rounded-full blur-[120px] pointer-events-none -z-10" />
             <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-amber-600/5 rounded-full blur-[150px] pointer-events-none -z-10" />

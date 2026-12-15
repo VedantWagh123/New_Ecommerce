@@ -88,13 +88,13 @@ const SearchBar = () => {
     };
 
     return showSearch ? (
-        <div className='border-b bg-gray-50/95 backdrop-blur-md text-center relative z-50 transition-all duration-300'>
-            <div className='inline-flex items-center justify-center border border-gray-300 px-5 py-2.5 my-4 mx-3 rounded-full w-11/12 sm:w-1/2 bg-white shadow-sm gap-2 relative transition-all focus-within:border-black focus-within:shadow-md' ref={dropdownRef}>
+        <div className='border-b border-[#EDE2D4] bg-[#FFF7ED]/95 backdrop-blur-md text-center relative z-50 transition-all duration-300 -mx-2 sm:-mx-[5vw] md:-mx-[7vw] lg:-mx-[9vw] px-4'>
+            <div className='inline-flex items-center justify-center border border-[#DFD1C0] px-5 py-2.5 my-4 mx-3 rounded-full w-11/12 sm:w-1/2 bg-[#FFFDF9] shadow-sm gap-2 relative transition-all focus-within:border-[#064E45] focus-within:shadow-md' ref={dropdownRef}>
                 <input 
                     value={localSearch} 
                     onChange={(e)=>setLocalSearch(e.target.value)} 
                     onKeyDown={handleSearchSubmit}
-                    className='flex-1 outline-none bg-transparent text-sm text-gray-800 placeholder-gray-400' 
+                    className='flex-1 outline-none bg-transparent text-sm text-[#171717] placeholder-[#8A8178]' 
                     type="text" 
                     placeholder='Search for products, categories or brands (Press Enter)...'
                     autoFocus
@@ -122,10 +122,10 @@ const SearchBar = () => {
 
                 {/* Suggestions Dropdown */}
                 {localSearch.trim().length > 0 && (suggestions.length > 0 || isNluSearching) && (
-                    <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-100 rounded-2xl shadow-xl overflow-hidden text-left z-50 animate-fade-in max-h-80 overflow-y-auto">
-                        <div className="px-4 py-2 bg-gray-50 text-[10px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100 flex justify-between items-center">
+                    <div className="absolute top-full left-0 right-0 mt-2 bg-[#FFFDF9] border border-[#EDE2D4] rounded-2xl shadow-xl overflow-hidden text-left z-50 animate-fade-in max-h-80 overflow-y-auto">
+                        <div className="px-4 py-2 bg-[#FFF7ED] text-[10px] font-bold text-[#064E45] uppercase tracking-wider border-b border-[#EDE2D4] flex justify-between items-center">
                             <span>{isNluSearching ? 'AI IS SEARCHING...' : (nluSearchResult ? 'AI SUGGESTED PRODUCTS' : 'SUGGESTED PRODUCTS')}</span>
-                            {isNluSearching && <span className="w-3 h-3 border-2 border-black border-t-transparent rounded-full animate-spin"></span>}
+                            {isNluSearching && <span className="w-3 h-3 border-2 border-[#064E45] border-t-transparent rounded-full animate-spin"></span>}
                         </div>
                         
                         {isNluSearching ? (

@@ -1,7 +1,8 @@
-import React, { useContext, useState, useEffect, useRef } from 'react'
+import { useContext, useState, useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import Title from '../components/Title'
 import { ShopContext } from '../context/ShopContext'
+import Seo from '../components/Seo'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import { Camera, Mail, Phone, MapPin, User, ArrowRight, ShieldCheck, Clock, XCircle, Store, Truck } from 'lucide-react'
@@ -279,10 +280,15 @@ const Profile = () => {
     }
 
     return (
-        <div className='flex flex-col gap-10 pt-10 border-t min-h-screen bg-gray-50/30'>
+        <div className='flex flex-col gap-10 pt-10 border-t border-[#EDE2D4] min-h-screen bg-[#FFF7ED]'>
+            <Seo
+                title="My Profile | Forever Fashion"
+                description="Manage your Forever Fashion account and shipping addresses."
+                noindex
+            />
             
             <div className='text-2xl px-4 sm:px-0'>
-                <Title text1={'MY'} text2={'PROFILE'} />
+                <Title as="h1" text1={'MY'} text2={'PROFILE'} />
             </div>
 
             <div className='flex flex-col lg:flex-row gap-8 px-4 sm:px-0'>
@@ -291,8 +297,8 @@ const Profile = () => {
                 <div className='w-full lg:w-[350px] flex flex-col gap-6 shrink-0'>
                     
                     {/* Avatar Card */}
-                    <div className='bg-white/70 backdrop-blur-xl border border-white rounded-3xl p-8 flex flex-col items-center text-center shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden'>
-                        <div className='absolute inset-0 bg-gradient-to-br from-indigo-50/50 to-pink-50/50 pointer-events-none' />
+                    <div className='bg-[#FFFDF9]/90 backdrop-blur-xl border border-[#EDE2D4] rounded-3xl p-8 flex flex-col items-center text-center shadow-[0_8px_30px_rgba(6,78,69,0.05)] relative overflow-hidden'>
+                        <div className='absolute inset-0 bg-gradient-to-br from-[#FF6845]/8 to-[#064E45]/8 pointer-events-none' />
                         
                         <div className='relative z-10'>
                             <div 
@@ -302,7 +308,7 @@ const Profile = () => {
                                 {avatarPreview ? (
                                     <img src={avatarPreview} alt="Profile" className="w-full h-full object-cover" />
                                 ) : (
-                                    <div className="w-full h-full bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center text-indigo-300">
+                                    <div className="w-full h-full bg-gradient-to-br from-[#064E45]/10 to-[#FF6845]/15 flex items-center justify-center text-[#064E45]">
                                         <User className="w-12 h-12" />
                                     </div>
                                 )}
@@ -338,14 +344,14 @@ const Profile = () => {
                                     fetchUserProfile();
                                 }
                             }} 
-                            className={`mt-8 w-full py-3 px-6 text-sm font-bold rounded-xl transition-all shadow-md z-10 ${isEditing ? 'bg-white text-gray-900 border border-gray-200 hover:bg-gray-50' : 'bg-gray-900 text-white hover:bg-gray-800 hover:shadow-lg hover:-translate-y-0.5'}`}
+                            className={`mt-8 w-full py-3 px-6 text-sm font-bold rounded-full transition-all shadow-md z-10 ${isEditing ? 'bg-white text-[#064E45] border border-[#EDE2D4] hover:bg-[#FFF7ED]' : 'bg-[#064E45] text-white hover:bg-[#043B34] hover:shadow-lg hover:-translate-y-0.5'}`}
                         >
                             {isEditing ? 'CANCEL EDITING' : 'EDIT PROFILE'}
                         </button>
                     </div>
 
                     {/* Seller Status Card (Glassmorphism) */}
-                    <div className='bg-white/70 backdrop-blur-xl border border-white rounded-3xl p-6 flex flex-col gap-3 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden'>
+                    <div className='bg-[#FFFDF9]/90 backdrop-blur-xl border border-[#EDE2D4] rounded-3xl p-6 flex flex-col gap-3 shadow-[0_8px_30px_rgba(6,78,69,0.04)] relative overflow-hidden'>
                         <div className='absolute inset-0 bg-gradient-to-br from-blue-50/50 to-emerald-50/50 pointer-events-none' />
                         
                         <div className='relative z-10'>
@@ -360,7 +366,7 @@ const Profile = () => {
                                     </p>
                                     <button 
                                         onClick={() => window.open(`${import.meta.env.VITE_SELLER_URL || 'http://localhost:5175'}/?sso_token=${token}`, '_blank')} 
-                                        className='mt-5 w-full py-3 bg-gray-900 hover:bg-gray-800 text-white font-bold text-xs rounded-xl transition-all shadow-md flex items-center justify-center gap-2'
+                                        className='mt-5 w-full py-3 bg-[#064E45] hover:bg-[#043B34] text-white font-bold text-xs rounded-full transition-all shadow-md flex items-center justify-center gap-2'
                                     >
                                         OPEN DASHBOARD <ArrowRight className="w-3.5 h-3.5" />
                                     </button>
@@ -408,7 +414,7 @@ const Profile = () => {
                                     </p>
                                     <button 
                                         onClick={() => setShowSellerModal(true)} 
-                                        className='mt-5 w-full py-3 bg-gray-900 hover:bg-gray-800 text-white font-bold text-xs rounded-xl transition-all shadow-md flex items-center justify-center gap-2'
+                                        className='mt-5 w-full py-3 bg-[#064E45] hover:bg-[#043B34] text-white font-bold text-xs rounded-full transition-all shadow-md flex items-center justify-center gap-2'
                                     >
                                         BECOME A SELLER <ArrowRight className="w-3.5 h-3.5" />
                                     </button>
@@ -418,8 +424,8 @@ const Profile = () => {
                     </div>
 
                     {/* Delivery Partner Status Card (Glassmorphism) */}
-                    <div className='bg-white/70 backdrop-blur-xl border border-white rounded-3xl p-6 flex flex-col gap-3 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden'>
-                        <div className='absolute inset-0 bg-gradient-to-br from-indigo-50/50 to-purple-50/50 pointer-events-none' />
+                    <div className='bg-[#FFFDF9]/90 backdrop-blur-xl border border-[#EDE2D4] rounded-3xl p-6 flex flex-col gap-3 shadow-[0_8px_30px_rgba(6,78,69,0.04)] relative overflow-hidden'>
+                        <div className='absolute inset-0 bg-gradient-to-br from-[#FF6845]/8 to-[#064E45]/8 pointer-events-none' />
                         
                         <div className='relative z-10'>
                             {deliveryStatus === 'approved' ? (
@@ -433,7 +439,7 @@ const Profile = () => {
                                     </p>
                                     <button 
                                         onClick={() => window.open(`${import.meta.env.VITE_DELIVERY_URL || 'http://localhost:5176'}/?sso_token=${token}`, '_blank')} 
-                                        className='mt-5 w-full py-3 bg-gray-900 hover:bg-gray-800 text-white font-bold text-xs rounded-xl transition-all shadow-md flex items-center justify-center gap-2'
+                                        className='mt-5 w-full py-3 bg-[#064E45] hover:bg-[#043B34] text-white font-bold text-xs rounded-full transition-all shadow-md flex items-center justify-center gap-2'
                                     >
                                         OPEN DELIVERY PORTAL <ArrowRight className="w-3.5 h-3.5" />
                                     </button>
@@ -466,7 +472,7 @@ const Profile = () => {
                                 </>
                             ) : (
                                 <>
-                                    <div className='w-12 h-12 rounded-2xl bg-indigo-100/80 text-indigo-600 flex items-center justify-center mb-4 shadow-inner'>
+                                    <div className='w-12 h-12 rounded-2xl bg-[#FFF7ED] border border-[#EDE2D4] text-[#FF6845] flex items-center justify-center mb-4 shadow-2xs'>
                                         <Truck className="w-6 h-6" />
                                     </div>
                                     <h4 className='text-base font-bold text-gray-900'>Become a Wishmaster</h4>
@@ -475,7 +481,7 @@ const Profile = () => {
                                     </p>
                                     <button 
                                         onClick={() => setShowDeliveryModal(true)} 
-                                        className='mt-5 w-full py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold text-xs rounded-xl transition-all shadow-md flex items-center justify-center gap-2'
+                                        className='mt-5 w-full py-3 bg-[#064E45] hover:bg-[#043B34] text-white font-bold text-xs rounded-full transition-all shadow-md flex items-center justify-center gap-2'
                                     >
                                         JOIN THE FLEET <ArrowRight className="w-3.5 h-3.5" />
                                     </button>
@@ -486,13 +492,13 @@ const Profile = () => {
                 </div>
 
                 {/* Profile Form Section (Glassmorphism) */}
-                <div className={`flex-1 bg-white/60 backdrop-blur-xl border ${highlightEdit ? 'border-indigo-500 shadow-[0_0_30px_rgba(99,102,241,0.6)] animate-pulse' : 'border-white shadow-[0_8px_30px_rgb(0,0,0,0.04)]'} rounded-2xl p-5 sm:p-7 relative transition-all duration-700`}>
+                <div className={`flex-1 bg-[#FFFDF9]/95 backdrop-blur-xl border ${highlightEdit ? 'border-[#FF6845] shadow-[0_0_30px_rgba(255,104,69,0.35)] animate-pulse' : 'border-[#EDE2D4] shadow-[0_8px_30px_rgba(6,78,69,0.04)]'} rounded-3xl p-5 sm:p-7 relative transition-all duration-700`}>
                     
                     <form onSubmit={onSubmitHandler} className='flex flex-col gap-6 relative z-10'>
                         
                         {/* Personal Info */}
                         <div>
-                            <h3 className='text-xs font-bold tracking-widest text-indigo-900 mb-4 flex items-center gap-2 uppercase'>
+                            <h3 className='text-xs font-bold tracking-widest text-[#064E45] mb-4 flex items-center gap-2 uppercase'>
                                 <User className="w-4 h-4" /> Personal Details
                             </h3>
                             <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
@@ -502,7 +508,7 @@ const Profile = () => {
                                         name='firstName'
                                         onChange={onChangeHandler}
                                         value={formData.firstName}
-                                        className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-indigo-200 bg-white shadow-inner focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100' : 'border-transparent bg-gray-100/50 text-gray-600'}`} 
+                                        className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-[#DFD1C0] bg-white shadow-2xs focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15' : 'border-[#EDE2D4]/70 bg-[#FFF7ED] text-[#686868]'}`} 
                                         type="text" 
                                         readOnly={!isEditing}
                                         required
@@ -514,7 +520,7 @@ const Profile = () => {
                                         name='lastName'
                                         onChange={onChangeHandler}
                                         value={formData.lastName}
-                                        className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-indigo-200 bg-white shadow-inner focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100' : 'border-transparent bg-gray-100/50 text-gray-600'}`} 
+                                        className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-[#DFD1C0] bg-white shadow-2xs focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15' : 'border-[#EDE2D4]/70 bg-[#FFF7ED] text-[#686868]'}`} 
                                         type="text" 
                                         readOnly={!isEditing}
                                     />
@@ -537,7 +543,7 @@ const Profile = () => {
                                         name='phone'
                                         onChange={onChangeHandler}
                                         value={formData.phone}
-                                        className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-indigo-200 bg-white shadow-inner focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100' : 'border-transparent bg-gray-100/50 text-gray-600'}`} 
+                                        className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-[#DFD1C0] bg-white shadow-2xs focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15' : 'border-[#EDE2D4]/70 bg-[#FFF7ED] text-[#686868]'}`} 
                                         type="tel" 
                                         readOnly={!isEditing}
                                         placeholder="+1 234 567 890"
@@ -546,11 +552,11 @@ const Profile = () => {
                             </div>
                         </div>
 
-                        <hr className="border-gray-200/60" />
+                        <hr className="border-[#EDE2D4]" />
 
                         {/* Shipping Address (Flipkart Style) */}
                         <div>
-                            <h3 className='text-xs font-bold tracking-widest text-indigo-900 mb-4 flex items-center gap-2 uppercase'>
+                            <h3 className='text-xs font-bold tracking-widest text-[#064E45] mb-4 flex items-center gap-2 uppercase'>
                                 <MapPin className="w-4 h-4" /> Shipping Address
                             </h3>
                             <div className='flex flex-col gap-4'>
@@ -561,7 +567,7 @@ const Profile = () => {
                                             name='pincode'
                                             onChange={onChangeHandler}
                                             value={formData.pincode}
-                                            className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-indigo-200 bg-white shadow-inner focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100' : 'border-transparent bg-gray-100/50 text-gray-600'}`} 
+                                            className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-[#DFD1C0] bg-white shadow-2xs focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15' : 'border-[#EDE2D4]/70 bg-[#FFF7ED] text-[#686868]'}`} 
                                             type="text" 
                                             readOnly={!isEditing}
                                             required
@@ -574,7 +580,7 @@ const Profile = () => {
                                             name='street'
                                             onChange={onChangeHandler}
                                             value={formData.street}
-                                            className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-indigo-200 bg-white shadow-inner focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100' : 'border-transparent bg-gray-100/50 text-gray-600'}`} 
+                                            className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-[#DFD1C0] bg-white shadow-2xs focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15' : 'border-[#EDE2D4]/70 bg-[#FFF7ED] text-[#686868]'}`} 
                                             type="text" 
                                             readOnly={!isEditing}
                                             required
@@ -587,7 +593,7 @@ const Profile = () => {
                                         name='houseNo'
                                         onChange={onChangeHandler}
                                         value={formData.houseNo}
-                                        className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-indigo-200 bg-white shadow-inner focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100' : 'border-transparent bg-gray-100/50 text-gray-600'}`} 
+                                        className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-[#DFD1C0] bg-white shadow-2xs focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15' : 'border-[#EDE2D4]/70 bg-[#FFF7ED] text-[#686868]'}`} 
                                         type="text" 
                                         readOnly={!isEditing}
                                         required
@@ -599,7 +605,7 @@ const Profile = () => {
                                         name='landmark'
                                         onChange={onChangeHandler}
                                         value={formData.landmark}
-                                        className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-indigo-200 bg-white shadow-inner focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100' : 'border-transparent bg-gray-100/50 text-gray-600'}`} 
+                                        className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-[#DFD1C0] bg-white shadow-2xs focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15' : 'border-[#EDE2D4]/70 bg-[#FFF7ED] text-[#686868]'}`} 
                                         type="text" 
                                         readOnly={!isEditing}
                                     />
@@ -611,7 +617,7 @@ const Profile = () => {
                                             name='city'
                                             onChange={onChangeHandler}
                                             value={formData.city}
-                                            className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-indigo-200 bg-white shadow-inner focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100' : 'border-transparent bg-gray-100/50 text-gray-600'}`} 
+                                            className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-[#DFD1C0] bg-white shadow-2xs focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15' : 'border-[#EDE2D4]/70 bg-[#FFF7ED] text-[#686868]'}`} 
                                             type="text" 
                                             readOnly={!isEditing}
                                             required
@@ -623,7 +629,7 @@ const Profile = () => {
                                             name='state'
                                             onChange={onChangeHandler}
                                             value={formData.state}
-                                            className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-indigo-200 bg-white shadow-inner focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100' : 'border-transparent bg-gray-100/50 text-gray-600'}`} 
+                                            className={`w-full px-3 py-2.5 rounded-lg border outline-none transition-all text-xs sm:text-sm font-medium ${isEditing ? 'border-[#DFD1C0] bg-white shadow-2xs focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15' : 'border-[#EDE2D4]/70 bg-[#FFF7ED] text-[#686868]'}`} 
                                             type="text" 
                                             readOnly={!isEditing}
                                             required
@@ -635,7 +641,7 @@ const Profile = () => {
                                 <div>
                                     <label className='text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2 block'>Address Type</label>
                                     <div className="flex gap-3">
-                                        <label className={`flex items-center gap-2 px-4 py-2 rounded-full border transition-all cursor-pointer ${formData.addressType === 'Home' ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-bold shadow-sm' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'} ${!isEditing && 'pointer-events-none'}`}>
+                                        <label className={`flex items-center gap-2 px-4 py-2 rounded-full border transition-all cursor-pointer ${formData.addressType === 'Home' ? 'border-[#064E45] bg-[#064E45] text-white font-bold shadow-sm' : 'border-[#EDE2D4] bg-white text-[#686868] hover:bg-[#FFF7ED]'} ${!isEditing && 'pointer-events-none'}`}>
                                             <input 
                                                 type="radio" 
                                                 name="addressType" 
@@ -647,7 +653,7 @@ const Profile = () => {
                                             />
                                             <span className="text-xs">🏠 Home</span>
                                         </label>
-                                        <label className={`flex items-center gap-2 px-4 py-2 rounded-full border transition-all cursor-pointer ${formData.addressType === 'Work' ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-bold shadow-sm' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'} ${!isEditing && 'pointer-events-none'}`}>
+                                        <label className={`flex items-center gap-2 px-4 py-2 rounded-full border transition-all cursor-pointer ${formData.addressType === 'Work' ? 'border-[#064E45] bg-[#064E45] text-white font-bold shadow-sm' : 'border-[#EDE2D4] bg-white text-[#686868] hover:bg-[#FFF7ED]'} ${!isEditing && 'pointer-events-none'}`}>
                                             <input 
                                                 type="radio" 
                                                 name="addressType" 
@@ -670,7 +676,7 @@ const Profile = () => {
                                 <button 
                                     type='submit' 
                                     disabled={loading}
-                                    className='bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-8 py-3 rounded-xl text-xs sm:text-sm font-bold hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-indigo-500/30 hover:-translate-y-0.5 flex items-center justify-center gap-2 min-w-[160px]'
+                                    className='bg-[#064E45] hover:bg-[#043B34] text-white px-8 py-3 rounded-full text-xs sm:text-sm font-bold transition-all shadow-md hover:-translate-y-0.5 flex items-center justify-center gap-2 min-w-[160px]'
                                 >
                                     {loading ? (
                                         <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
@@ -688,7 +694,7 @@ const Profile = () => {
             {/* Become a Seller Modal */}
             {showSellerModal && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl relative animate-fade-in max-h-[90vh] flex flex-col overflow-hidden">
+                    <div className="bg-[#FFFDF9] rounded-3xl max-w-lg w-full shadow-2xl border border-[#EDE2D4] relative animate-fade-in max-h-[90vh] flex flex-col overflow-hidden">
                         
                         {/* Header (Fixed) */}
                         <div className="shrink-0 pt-6 px-6 sm:px-8 pb-4 border-b border-gray-100 relative">
@@ -700,7 +706,7 @@ const Profile = () => {
                                 <XCircle className="w-5 h-5" />
                             </button>
                             <div className="flex items-center gap-4">
-                                <div className="w-12 h-12 bg-indigo-50 border border-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center shadow-sm shrink-0">
+                                <div className="w-12 h-12 bg-[#FFF7ED] border border-[#EDE2D4] text-[#064E45] rounded-2xl flex items-center justify-center shadow-sm shrink-0">
                                     <Store className="w-6 h-6" />
                                 </div>
                                 <div>
@@ -717,8 +723,8 @@ const Profile = () => {
                             <form id="sellerForm" onSubmit={onSellerApply} className="flex flex-col gap-6">
                                 
                                 {/* Business Details Section */}
-                                <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
-                                    <h3 className="text-[11px] font-bold tracking-widest text-indigo-900 mb-4 flex items-center gap-2 uppercase">
+                                <div className="bg-white p-5 rounded-2xl border border-[#EDE2D4] shadow-2xs">
+                                    <h3 className="text-[11px] font-bold tracking-widest text-[#064E45] mb-4 flex items-center gap-2 uppercase">
                                         <Store className="w-3.5 h-3.5" /> Store Information
                                     </h3>
                                     <div className="flex flex-col gap-4">
@@ -730,7 +736,7 @@ const Profile = () => {
                                                 placeholder="e.g. Velvet & Co."
                                                 value={sellerForm.storeName}
                                                 onChange={(e) => setSellerForm({...sellerForm, storeName: e.target.value})}
-                                                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all text-sm bg-gray-50/50"
+                                                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD1C0] focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15 outline-none transition-all text-sm bg-[#FFF7ED]/50"
                                             />
                                         </div>
                                         <div>
@@ -741,7 +747,7 @@ const Profile = () => {
                                                 placeholder="+1 234 567 890"
                                                 value={sellerForm.storePhone}
                                                 onChange={(e) => setSellerForm({...sellerForm, storePhone: e.target.value})}
-                                                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all text-sm bg-gray-50/50"
+                                                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD1C0] focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15 outline-none transition-all text-sm bg-[#FFF7ED]/50"
                                             />
                                         </div>
                                         <div>
@@ -758,8 +764,8 @@ const Profile = () => {
                                 </div>
 
                                 {/* Payout Details Section */}
-                                <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
-                                    <h3 className="text-[11px] font-bold tracking-widest text-indigo-900 mb-2 flex items-center gap-2 uppercase">
+                                <div className="bg-white p-5 rounded-2xl border border-[#EDE2D4] shadow-2xs">
+                                    <h3 className="text-[11px] font-bold tracking-widest text-[#064E45] mb-2 flex items-center gap-2 uppercase">
                                         <ShieldCheck className="w-3.5 h-3.5" /> Bank Details
                                     </h3>
                                     <p className="text-[10px] text-gray-500 mb-4">Confidential & secure for payouts.</p>
@@ -771,7 +777,7 @@ const Profile = () => {
                                                 placeholder="John Doe"
                                                 value={sellerForm.accountHolder}
                                                 onChange={(e) => setSellerForm({...sellerForm, accountHolder: e.target.value})}
-                                                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all text-sm bg-gray-50/50"
+                                                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD1C0] focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15 outline-none transition-all text-sm bg-[#FFF7ED]/50"
                                             />
                                         </div>
                                         <div className="grid grid-cols-2 gap-3">
@@ -782,7 +788,7 @@ const Profile = () => {
                                                     placeholder="Chase"
                                                     value={sellerForm.bankName}
                                                     onChange={(e) => setSellerForm({...sellerForm, bankName: e.target.value})}
-                                                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all text-sm bg-gray-50/50"
+                                                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD1C0] focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15 outline-none transition-all text-sm bg-[#FFF7ED]/50"
                                                 />
                                             </div>
                                             <div>
@@ -792,7 +798,7 @@ const Profile = () => {
                                                     placeholder="CHASUS"
                                                     value={sellerForm.ifscCode}
                                                     onChange={(e) => setSellerForm({...sellerForm, ifscCode: e.target.value})}
-                                                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all text-sm bg-gray-50/50 uppercase font-mono"
+                                                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD1C0] focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15 outline-none transition-all text-sm bg-[#FFF7ED]/50 uppercase font-mono"
                                                 />
                                             </div>
                                         </div>
@@ -803,7 +809,7 @@ const Profile = () => {
                                                 placeholder="XXXX XXXX XXXX"
                                                 value={sellerForm.accountNumber}
                                                 onChange={(e) => setSellerForm({...sellerForm, accountNumber: e.target.value})}
-                                                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all text-sm bg-gray-50/50 font-mono tracking-wider"
+                                                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD1C0] focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15 outline-none transition-all text-sm bg-[#FFF7ED]/50 font-mono tracking-wider"
                                             />
                                         </div>
                                     </div>
@@ -812,7 +818,7 @@ const Profile = () => {
                         </div>
 
                         {/* Footer (Fixed) */}
-                        <div className="shrink-0 p-6 sm:px-8 bg-white border-t border-gray-100">
+                        <div className="shrink-0 p-6 sm:px-8 bg-[#FFFDF9] border-t border-[#EDE2D4]">
                             <button 
                                 form="sellerForm"
                                 type="submit" 
@@ -840,7 +846,7 @@ const Profile = () => {
             {/* Become a Delivery Partner Modal */}
             {showDeliveryModal && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl relative animate-fade-in max-h-[90vh] flex flex-col overflow-hidden">
+                    <div className="bg-[#FFFDF9] rounded-3xl max-w-lg w-full shadow-2xl border border-[#EDE2D4] relative animate-fade-in max-h-[90vh] flex flex-col overflow-hidden">
                         
                         <div className="shrink-0 pt-6 px-6 sm:px-8 pb-4 border-b border-gray-100 relative">
                             <button 
@@ -851,7 +857,7 @@ const Profile = () => {
                                 <XCircle className="w-5 h-5" />
                             </button>
                             <div className="flex items-center gap-4">
-                                <div className="w-12 h-12 bg-indigo-50 border border-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center shadow-sm shrink-0">
+                                <div className="w-12 h-12 bg-[#FFF7ED] border border-[#EDE2D4] text-[#064E45] rounded-2xl flex items-center justify-center shadow-sm shrink-0">
                                     <Truck className="w-6 h-6" />
                                 </div>
                                 <div>
@@ -865,8 +871,8 @@ const Profile = () => {
 
                         <div className="flex-1 overflow-y-auto p-6 sm:px-8 py-6 custom-scrollbar bg-gray-50/30">
                             <form id="deliveryForm" onSubmit={onDeliveryApply} className="flex flex-col gap-6">
-                                <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
-                                    <h3 className="text-[11px] font-bold tracking-widest text-indigo-900 mb-4 flex items-center gap-2 uppercase">
+                                <div className="bg-white p-5 rounded-2xl border border-[#EDE2D4] shadow-2xs">
+                                    <h3 className="text-[11px] font-bold tracking-widest text-[#064E45] mb-4 flex items-center gap-2 uppercase">
                                         <Truck className="w-3.5 h-3.5" /> Fleet Information
                                     </h3>
                                     <div className="flex flex-col gap-4">
@@ -878,7 +884,7 @@ const Profile = () => {
                                                 placeholder="e.g. Honda Activa 6G"
                                                 value={deliveryForm.vehicleDetails}
                                                 onChange={(e) => setDeliveryForm({...deliveryForm, vehicleDetails: e.target.value})}
-                                                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all text-sm bg-gray-50/50"
+                                                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD1C0] focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15 outline-none transition-all text-sm bg-[#FFF7ED]/50"
                                             />
                                         </div>
                                         <div>
@@ -889,7 +895,7 @@ const Profile = () => {
                                                 placeholder="DL-XXXX-XXXXXXX"
                                                 value={deliveryForm.drivingLicense}
                                                 onChange={(e) => setDeliveryForm({...deliveryForm, drivingLicense: e.target.value})}
-                                                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all text-sm bg-gray-50/50 uppercase font-mono"
+                                                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD1C0] focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15 outline-none transition-all text-sm bg-[#FFF7ED]/50 uppercase font-mono"
                                             />
                                         </div>
                                         <div>
@@ -900,7 +906,7 @@ const Profile = () => {
                                                 placeholder="e.g. Mumbai"
                                                 value={deliveryForm.serviceCity}
                                                 onChange={(e) => setDeliveryForm({...deliveryForm, serviceCity: e.target.value})}
-                                                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all text-sm bg-gray-50/50"
+                                                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFD1C0] focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15 outline-none transition-all text-sm bg-[#FFF7ED]/50"
                                             />
                                         </div>
                                     </div>
@@ -908,12 +914,12 @@ const Profile = () => {
                             </form>
                         </div>
 
-                        <div className="shrink-0 p-6 sm:px-8 bg-white border-t border-gray-100">
+                        <div className="shrink-0 p-6 sm:px-8 bg-[#FFFDF9] border-t border-[#EDE2D4]">
                             <button 
                                 form="deliveryForm"
                                 type="submit" 
                                 disabled={applyingDelivery}
-                                className="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 disabled:opacity-50 text-xs tracking-wide"
+                                className="w-full py-3.5 bg-[#064E45] hover:bg-[#043B34] text-white font-bold rounded-full transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-50 text-xs tracking-wide"
                             >
                                 {applyingDelivery ? (
                                     <span className="flex items-center gap-2">

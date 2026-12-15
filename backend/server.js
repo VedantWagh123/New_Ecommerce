@@ -25,6 +25,7 @@ import settingsRouter from './routes/settingsRoute.js'
 import newsletterRouter from './routes/newsletterRoute.js'
 import deliveryRouter from './routes/deliveryRoute.js'
 import notificationRouter from './routes/notificationRoute.js'
+import seoRouter from './routes/seoRoute.js'
 import { globalLimiter } from './config/rateLimiter.js'
 import { createServer } from 'http'
 import { initSocket } from './config/socket.js'
@@ -51,6 +52,10 @@ app.use(compression())
 app.use(express.json({ limit: '50mb' }))
 app.use(express.urlencoded({ limit: '50mb', extended: true }))
 app.use(cors())
+
+// SEO routes (sitemap.xml & robots.txt)
+app.use('/', seoRouter)
+app.use('/api/seo', seoRouter)
 
 // api endpoints
 app.use('/api', globalLimiter)

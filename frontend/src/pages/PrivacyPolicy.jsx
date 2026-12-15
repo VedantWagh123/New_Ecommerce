@@ -1,19 +1,33 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import Title from '../components/Title';
+import Seo from '../components/Seo';
+import { buildBreadcrumbSchema, getSiteOrigin } from '../utils/seo';
 
 const PrivacyPolicy = () => {
     const navigate = useNavigate();
+    const origin = getSiteOrigin();
 
     return (
         <div className="py-10 animate-fade-in max-w-4xl mx-auto min-h-[70vh]">
+            <Seo
+                title="Privacy Policy, Terms of Service & Cookies | Forever Fashion"
+                description="Read Forever Fashion's privacy policy, terms of service, and cookie practices explaining how we protect your account and order information."
+                canonicalPath="/privacy-policy"
+                structuredData={buildBreadcrumbSchema(
+                    [
+                        { name: 'Home', path: '/' },
+                        { name: 'Privacy Policy', path: '/privacy-policy' },
+                    ],
+                    origin
+                )}
+            />
             <div className="flex items-center justify-between mb-8">
                 <div className="text-2xl sm:text-3xl">
-                    <Title text1="PRIVACY" text2="POLICY" />
+                    <Title as="h1" text1="PRIVACY" text2="POLICY" />
                 </div>
                 <button 
                     onClick={() => navigate(-1)}
-                    className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-full transition-all active:scale-95 border border-gray-200"
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-[#064E45] bg-[#FFFDF9] hover:bg-[#EDE2D4]/50 rounded-full transition-all active:scale-95 border border-[#EDE2D4]"
                 >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -60,7 +74,21 @@ const PrivacyPolicy = () => {
                 <section className="bg-gray-50/50 border border-gray-100 p-6 sm:p-8 rounded-2xl shadow-sm space-y-4">
                     <h3 className="text-xl font-bold text-gray-900">5. Your Consent</h3>
                     <p>
-                        By using our site, you consent to our website's privacy policy. If we decide to change our privacy policy, we will post those changes on this page.
+                        By using our site, you consent to our website&apos;s privacy policy. If we decide to change our privacy policy, we will post those changes on this page.
+                    </p>
+                </section>
+
+                <section id="terms" className="bg-gray-50/50 border border-gray-100 p-6 sm:p-8 rounded-2xl shadow-sm space-y-4 scroll-mt-24">
+                    <h2 className="text-xl font-bold text-gray-900">6. Terms of Service</h2>
+                    <p>
+                        All orders placed through Forever Fashion are subject to product availability and confirmation of payment. Prices include applicable details shown at checkout, and eligible items may be returned or exchanged within 7 days of delivery in unused condition with original tags.
+                    </p>
+                </section>
+
+                <section id="cookies" className="bg-gray-50/50 border border-gray-100 p-6 sm:p-8 rounded-2xl shadow-sm space-y-4 scroll-mt-24">
+                    <h2 className="text-xl font-bold text-gray-900">7. Cookie Preferences</h2>
+                    <p>
+                        Forever Fashion uses essential browser storage and cookies to preserve your shopping bag, wishlist, authentication session, and personalized sizing or styling preferences. You may clear or restrict browser cookies anytime in your browser settings.
                     </p>
                 </section>
             </div>

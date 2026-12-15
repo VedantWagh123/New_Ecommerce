@@ -1,15 +1,20 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&family=Prata&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-a.active hr{
-    display: block;
+body {
+    background-color: #FFF7ED;
+    color: #171717;
+    font-family: "Outfit", sans-serif;
 }
 
-*{
-    font-family: Outfit;
+::selection {
+    background-color: #064E45;
+    color: #FFFFFF;
+}
+
+a.active hr{
+    display: block;
 }
 
 @media (min-width: 1024px) {
@@ -25,15 +30,87 @@ a.active hr{
     font-style: normal;
   }
 
+.font-editorial {
+    font-family: "Playfair Display", "Prata", serif;
+}
+
+.font-stylish {
+    font-family: "Cormorant Garamond", "Playfair Display", serif;
+}
+
   ::-webkit-scrollbar{
     display: none;
   }
   
   @media (max-width:640px) {
-    a.active{
-        background-color: black;
+    .mobile-legacy-nav a.active{
+        background-color: #064E45;
         color: white;
     }
+  }
+
+  @keyframes heroFloatSlow {
+    0%, 100% { transform: translate3d(0, 0px, 0); }
+    50% { transform: translate3d(0, -7px, 0); }
+  }
+
+  @keyframes heroFloatTiltLeft {
+    0%, 100% { transform: translate3d(0, 0px, 0) rotate(-3.5deg); }
+    50% { transform: translate3d(0, -6px, 0) rotate(-2deg); }
+  }
+
+  @keyframes heroFloatTiltRight {
+    0%, 100% { transform: translate3d(0, 0px, 0) rotate(3deg); }
+    50% { transform: translate3d(0, 5px, 0) rotate(1.5deg); }
+  }
+
+  @keyframes heroTagSwing {
+    0%, 100% { transform: translate3d(0, 0px, 0) rotate(-2deg); }
+    50% { transform: translate3d(0, -4px, 0) rotate(1.5deg); }
+  }
+
+  .animate-hero-float {
+    animation: heroFloatSlow 5.5s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .animate-hero-float-delayed {
+    animation: heroFloatSlow 6s ease-in-out 2.2s infinite;
+    will-change: transform;
+  }
+
+  @keyframes silkBreathe {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.92; }
+    50% { transform: translate3d(-6px, -4px, 0) scale(1.025); opacity: 1; }
+  }
+
+  .animate-silk-breathe {
+    animation: silkBreathe 9s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  @keyframes typewriterBlink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+
+  .animate-typewriter-cursor {
+    animation: typewriterBlink 0.8s steps(1, end) infinite;
+  }
+
+  .animate-hero-tilt-left {
+    animation: heroFloatTiltLeft 6.5s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .animate-hero-tilt-right {
+    animation: heroFloatTiltRight 7s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .animate-hero-tag {
+    animation: heroTagSwing 6s ease-in-out infinite;
+    will-change: transform;
   }
 
   @keyframes fadeIn {
@@ -132,6 +209,116 @@ a.active hr{
     animation: scaleUp 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
   }
 
+  /* Hero Horizontal Benefits: smooth first-visit pop-color flash + gentle staggered wave */
+  @keyframes heroBenefitBadgeFlash {
+    0% {
+      opacity: 0;
+      transform: scale(0.65);
+      background-color: rgba(255, 104, 69, 0.22);
+    }
+    45% {
+      opacity: 1;
+      transform: scale(1.16);
+      background-color: rgba(6, 78, 69, 0.14);
+    }
+    75% {
+      opacity: 1;
+      transform: scale(0.98);
+      background-color: rgba(255, 104, 69, 0.16);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+      background-color: rgba(255, 104, 69, 0.08);
+    }
+  }
+
+  @keyframes heroBenefitBadgeWave {
+    0%, 72%, 100% {
+      transform: scale(1);
+      background-color: rgba(255, 104, 69, 0.07);
+    }
+    82% {
+      transform: scale(1.14);
+      background-color: rgba(255, 104, 69, 0.22);
+    }
+    91% {
+      transform: scale(1.06);
+      background-color: rgba(6, 78, 69, 0.15);
+    }
+  }
+
+  @keyframes heroBenefitIconPop {
+    0% {
+      transform: scale(0.75);
+      color: #064E45;
+    }
+    45% {
+      transform: scale(1.24);
+      color: #FF6845;
+    }
+    75% {
+      transform: scale(0.96);
+      color: #064E45;
+    }
+    100% {
+      transform: scale(1);
+      color: #FF6845;
+    }
+  }
+
+  @keyframes heroBenefitIconWave {
+    0%, 72%, 100% {
+      transform: scale(1);
+      color: #FF6845;
+    }
+    82% {
+      transform: scale(1.18);
+      color: #E85432;
+    }
+    91% {
+      transform: scale(1.1);
+      color: #064E45;
+    }
+  }
+
+  .hero-benefit-badge {
+    animation:
+      heroBenefitBadgeFlash 0.9s cubic-bezier(0.22, 1.35, 0.36, 1) calc(var(--benefit-idx, 0) * 150ms) both,
+      heroBenefitBadgeWave 5.4s ease-in-out calc(1.25s + var(--benefit-idx, 0) * 240ms) infinite;
+    will-change: transform, background-color;
+  }
+
+  .hero-benefit-icon {
+    animation:
+      heroBenefitIconPop 0.9s cubic-bezier(0.22, 1.35, 0.36, 1) calc(var(--benefit-idx, 0) * 150ms) both,
+      heroBenefitIconWave 5.4s ease-in-out calc(1.25s + var(--benefit-idx, 0) * 240ms) infinite;
+    will-change: transform, color;
+  }
+
+  /* Smooth non-jank scrollbar styling inside AI Chatbot */
+  .ai-chat-scroll {
+    scroll-behavior: smooth;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(28, 25, 23, 0.2) transparent;
+  }
+  .ai-chat-scroll::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  .ai-chat-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .ai-chat-scroll::-webkit-scrollbar-thumb {
+    background: rgba(28, 25, 23, 0.2);
+    border-radius: 9999px;
+  }
+  .ai-chat-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 104, 69, 0.65);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .animate-ai-float,
     .animate-ai-glow,
@@ -139,7 +326,15 @@ a.active hr{
     .animate-bounce-subtle,
     .animate-fade-in,
     .animate-draw-check,
-    .animate-scale-up {
+    .animate-scale-up,
+    .animate-hero-float,
+    .animate-hero-float-delayed,
+    .animate-silk-breathe,
+    .animate-hero-tilt-left,
+    .animate-hero-tilt-right,
+    .animate-hero-tag,
+    .hero-benefit-badge,
+    .hero-benefit-icon {
       animation: none !important;
       transform: none !important;
       transition: none !important;

@@ -1,9 +1,11 @@
-import React, { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useState, useRef, useCallback } from 'react'
 import { ShopContext } from '../context/ShopContext'
 import { assets } from '../assets/assets';
 import Title from '../components/Title';
 import ProductItem from '../components/ProductItem';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
+import Seo from '../components/Seo';
+import { buildBreadcrumbSchema, getSiteOrigin } from '../utils/seo';
 
 const ALL_CATEGORIES = [
   'Men',
@@ -21,28 +23,53 @@ const ALL_CATEGORIES = [
 const Collection = () => {
   const { products, search, showSearch, nluSearchResult } = useContext(ShopContext);
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlCategory = searchParams.get('category');
+  const urlQuery = (searchParams.get('q') || '').trim();
+  const prevUrlCategoryRef = useRef(urlCategory);
+
   const [showFilter, setShowFilter] = useState(false);
   const [filterProducts, setFilterProducts] = useState([]);
-  const [category, setCategory] = useState([]);
+  const [category, setCategory] = useState(() => {
+    if (urlCategory) return [urlCategory];
+    if (location.state?.category) return [location.state.category];
+    return [];
+  });
   const [subCategory, setSubCategory] = useState([]);
   const [sortType, setSortType] = useState('relavent');
 
-  // Handle category passed via navigation state (e.g. from Homepage CategorySection)
+  // Sync category from URL (?category=) or navigation state
   useEffect(() => {
-    if (location.state?.category) {
+    if (urlCategory) {
+      setCategory([urlCategory]);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (location.state?.category) {
       setCategory([location.state.category]);
-      // Scroll to top of collection smoothly
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (location.state?.reset || prevUrlCategoryRef.current) {
+      setCategory([]);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  }, [location.state]);
+    prevUrlCategoryRef.current = urlCategory;
+  }, [urlCategory, location.state]);
+
+  const syncCategoryParam = (nextCategories) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextCategories.length === 1) {
+      nextParams.set('category', nextCategories[0]);
+    } else {
+      nextParams.delete('category');
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
 
   const toggleCategory = (e) => {
     const val = e.target.value;
-    if (category.includes(val)) {
-      setCategory(prev => prev.filter(item => item !== val));
-    } else {
-      setCategory(prev => [...prev, val]);
-    }
+    const next = category.includes(val)
+      ? category.filter(item => item !== val)
+      : [...category, val];
+    setCategory(next);
+    syncCategoryParam(next);
   };
 
   const toggleSubCategory = (e) => {
@@ -54,15 +81,25 @@ const Collection = () => {
     }
   };
 
-  const applyFilter = () => {
+  const applyFilter = useCallback(() => {
     let productsCopy = products.slice();
 
-    // Search input filter with NLU fallback
-    if (showSearch && search) {
-      if (nluSearchResult && nluSearchResult.query === search) {
+    // Search input filter with NLU fallback or URL ?q= query
+    const activeSearch = showSearch && search ? search : urlQuery;
+    if (activeSearch) {
+      if (showSearch && search && nluSearchResult && nluSearchResult.query === search) {
         productsCopy = nluSearchResult.products.slice();
       } else {
-        productsCopy = productsCopy.filter(item => item.name.toLowerCase().includes(search.toLowerCase()));
+        const q = activeSearch.toLowerCase();
+        productsCopy = productsCopy.filter((item) => {
+          const itemCats = Array.isArray(item.category) ? item.category.join(' ') : (item.category || '');
+          return (
+            (item.name || '').toLowerCase().includes(q) ||
+            (item.description || '').toLowerCase().includes(q) ||
+            itemCats.toLowerCase().includes(q) ||
+            (item.subCategory || '').toLowerCase().includes(q)
+          );
+        });
       }
     }
 
@@ -106,41 +143,64 @@ const Collection = () => {
       });
     }
 
-    setFilterProducts(productsCopy);
-  };
-
-  const sortProduct = () => {
-    let fpCopy = filterProducts.slice();
-
-    switch (sortType) {
-      case 'low-high':
-        setFilterProducts(fpCopy.sort((a, b) => (a.price - b.price)));
-        break;
-
-      case 'high-low':
-        setFilterProducts(fpCopy.sort((a, b) => (b.price - a.price)));
-        break;
-
-      default:
-        applyFilter();
-        break;
+    if (sortType === 'low-high') {
+      productsCopy.sort((a, b) => a.price - b.price);
+    } else if (sortType === 'high-low') {
+      productsCopy.sort((a, b) => b.price - a.price);
     }
-  };
+
+    setFilterProducts(productsCopy);
+  }, [products, showSearch, search, urlQuery, nluSearchResult, category, subCategory, sortType]);
 
   useEffect(() => {
     applyFilter();
-  }, [category, subCategory, search, showSearch, products]);
+  }, [applyFilter]);
 
-  useEffect(() => {
-    sortProduct();
-  }, [sortType]);
+  const singleCat = category.length === 1 && subCategory.length === 0 && !urlQuery ? category[0] : null;
+  const origin = getSiteOrigin();
+  const canonicalPath = singleCat ? `/collection?category=${encodeURIComponent(singleCat)}` : '/collection';
+  const seoTitle = singleCat
+    ? `${singleCat} Collection — Shop ${singleCat} Fashion | Forever Fashion`
+    : urlQuery
+      ? `Search "${urlQuery}" — Collection | Forever Fashion`
+      : 'All Collections — Clothing, Footwear & Accessories | Forever Fashion';
+  const seoDescription = singleCat
+    ? `Explore Forever Fashion's ${singleCat} collection. Shop breathable linen, everyday comfort, and curated styles tailored for modern wardrobes.`
+    : 'Browse Forever Fashion full catalog across Men, Women, Kids, Footwear, Accessories, Jewellery, Winterwear, Sportswear, and Ethnic Wear.';
+  const breadcrumbItems = singleCat
+    ? [
+        { name: 'Home', path: '/' },
+        { name: 'Collection', path: '/collection' },
+        { name: singleCat, path: canonicalPath },
+      ]
+    : [
+        { name: 'Home', path: '/' },
+        { name: 'Collection', path: '/collection' },
+      ];
+  const collectionSchemas = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: seoTitle,
+      description: seoDescription,
+      url: `${origin}${canonicalPath}`,
+    },
+    buildBreadcrumbSchema(breadcrumbItems, origin),
+  ];
 
   return (
-    <div className='flex flex-col sm:flex-row gap-1 sm:gap-6 pt-10 border-t min-h-[60vh]'>
+    <div className='flex flex-col sm:flex-row gap-1 sm:gap-6 pt-10 border-t border-[#EDE2D4] min-h-[60vh]'>
+      <Seo
+        title={seoTitle}
+        description={seoDescription}
+        canonicalPath={canonicalPath}
+        noindex={Boolean(urlQuery)}
+        structuredData={collectionSchemas}
+      />
       
       {/* Filter Options Sidebar */}
       <div className='w-full sm:w-44 sm:min-w-[11rem] sm:max-w-[11rem] sm:sticky sm:top-24 self-start shrink-0'>
-        <p onClick={() => setShowFilter(!showFilter)} className='my-2 text-xl flex items-center cursor-pointer gap-2 font-medium'>
+        <p onClick={() => setShowFilter(!showFilter)} className='my-2 text-xl flex items-center cursor-pointer gap-2 font-editorial font-semibold text-[#064E45]'>
           FILTERS
           <img className={`h-3 sm:hidden ${showFilter ? 'rotate-90' : ''}`} src={assets.dropdown_icon} alt="" />
         </p>
@@ -148,12 +208,16 @@ const Collection = () => {
         {/* Selected Active Category Badge Indicator */}
         {category.length > 0 && (
           <div className="mb-4 flex flex-wrap gap-1.5 items-center">
-            <span className="text-xs text-gray-500 font-light">Active:</span>
+            <span className="text-xs text-[#686868] font-light">Active:</span>
             {category.map(c => (
-              <span key={c} className="text-xs bg-gray-900 text-white px-2.5 py-0.5 rounded-full flex items-center gap-1 font-medium">
+              <span key={c} className="text-xs bg-[#064E45] text-white px-2.5 py-0.5 rounded-full flex items-center gap-1 font-medium">
                 {c}
                 <button
-                  onClick={() => setCategory(prev => prev.filter(item => item !== c))}
+                  onClick={() => {
+                    const next = category.filter(item => item !== c);
+                    setCategory(next);
+                    syncCategoryParam(next);
+                  }}
                   className="hover:text-amber-300 ml-0.5"
                 >
                   ✕
@@ -161,7 +225,10 @@ const Collection = () => {
               </span>
             ))}
             <button
-              onClick={() => setCategory([])}
+              onClick={() => {
+                setCategory([]);
+                syncCategoryParam([]);
+              }}
               className="text-[11px] text-gray-500 hover:text-black underline ml-1"
             >
               Clear All
@@ -170,13 +237,13 @@ const Collection = () => {
         )}
 
         {/* Category Filter Checkboxes */}
-        <div className={`border border-gray-200 rounded-xl pl-5 pr-4 py-4 mt-2 ${showFilter ? '' : 'hidden'} sm:block bg-white shadow-2xs`}>
-          <p className='mb-3 text-xs font-semibold text-gray-900 uppercase tracking-wider'>CATEGORIES</p>
+        <div className={`border border-[#EDE2D4] rounded-2xl pl-5 pr-4 py-4 mt-2 ${showFilter ? '' : 'hidden'} sm:block bg-[#FFFDF9] shadow-2xs`}>
+          <p className='mb-3 text-xs font-semibold text-[#064E45] uppercase tracking-wider'>CATEGORIES</p>
           <div className='flex flex-col gap-2.5 text-xs font-light text-gray-700 max-h-72 overflow-y-auto pr-1'>
             {ALL_CATEGORIES.map(cat => (
               <label key={cat} className='flex items-center gap-2.5 cursor-pointer hover:text-black transition-colors'>
                 <input
-                  className='w-3.5 h-3.5 accent-gray-900 rounded cursor-pointer'
+                  className='w-3.5 h-3.5 accent-[#064E45] rounded cursor-pointer'
                   type="checkbox"
                   value={cat}
                   checked={category.includes(cat)}
@@ -189,13 +256,13 @@ const Collection = () => {
         </div>
 
         {/* SubCategory Type Filter */}
-        <div className={`border border-gray-200 rounded-xl pl-5 pr-4 py-4 my-5 ${showFilter ? '' : 'hidden'} sm:block bg-white shadow-2xs`}>
-          <p className='mb-3 text-xs font-semibold text-gray-900 uppercase tracking-wider'>TYPE</p>
+        <div className={`border border-[#EDE2D4] rounded-2xl pl-5 pr-4 py-4 my-5 ${showFilter ? '' : 'hidden'} sm:block bg-[#FFFDF9] shadow-2xs`}>
+          <p className='mb-3 text-xs font-semibold text-[#064E45] uppercase tracking-wider'>TYPE</p>
           <div className='flex flex-col gap-2.5 text-xs font-light text-gray-700'>
             {['Topwear', 'Bottomwear', 'Winterwear'].map(sub => (
               <label key={sub} className='flex items-center gap-2.5 cursor-pointer hover:text-black transition-colors'>
                 <input
-                  className='w-3.5 h-3.5 accent-gray-900 rounded cursor-pointer'
+                  className='w-3.5 h-3.5 accent-[#064E45] rounded cursor-pointer'
                   type="checkbox"
                   value={sub}
                   checked={subCategory.includes(sub)}
@@ -211,12 +278,12 @@ const Collection = () => {
       {/* Main Product Grid Display */}
       <div className='flex-1'>
         <div className='flex justify-between text-base sm:text-2xl mb-6 items-center'>
-          <Title text1={category.length === 1 ? category[0].toUpperCase() : 'ALL'} text2={'COLLECTIONS'} />
+          <Title as="h1" text1={category.length === 1 ? category[0].toUpperCase() : 'ALL'} text2={'COLLECTIONS'} />
           
           {/* Product Sort Dropdown */}
           <select
             onChange={(e) => setSortType(e.target.value)}
-            className='border border-gray-300 text-xs sm:text-sm px-3 py-1.5 rounded-lg bg-white outline-none font-light'
+            className='border border-[#DFD1C0] text-[#171717] text-xs sm:text-sm px-3 py-1.5 rounded-full bg-[#FFFDF9] outline-none focus:border-[#064E45] font-medium'
           >
             <option value="relavent">Sort by: Relevant</option>
             <option value="low-high">Sort by: Price (Low to High)</option>
@@ -248,7 +315,7 @@ const Collection = () => {
               Try clearing your filters or selecting another category from above.
             </p>
             <button
-              onClick={() => { setCategory([]); setSubCategory([]); }}
+              onClick={() => { setCategory([]); setSubCategory([]); syncCategoryParam([]); }}
               className="text-xs bg-gray-900 hover:bg-black text-white px-4 py-2 rounded-xl transition-colors font-medium"
             >
               View All Products

@@ -1,4 +1,4 @@
-import React, { useContext, useState, useEffect } from 'react';
+import { useContext, useState, useEffect } from 'react';
 import Title from '../components/Title';
 import CartTotal from '../components/CartTotal';
 import { assets } from '../assets/assets';
@@ -6,6 +6,7 @@ import { ShopContext } from '../context/ShopContext';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import OrderSuccessModal from '../components/OrderSuccessModal';
+import Seo from '../components/Seo';
 
 const PlaceOrder = () => {
     const [method, setMethod] = useState('cod');
@@ -280,7 +281,7 @@ const PlaceOrder = () => {
                 </p>
                 <button
                     onClick={() => navigate('/collection')}
-                    className="bg-black hover:bg-gray-800 text-white font-medium px-8 py-3 rounded-xl text-sm transition-all"
+                    className="bg-[#064E45] hover:bg-[#043B34] text-white font-medium px-8 py-3 rounded-full text-sm transition-all"
                 >
                     BROWSE PRODUCTS
                 </button>
@@ -289,22 +290,27 @@ const PlaceOrder = () => {
     }
 
     return (
-        <div className="border-t pt-8 pb-20 min-h-[85vh]">
+        <div className="border-t border-[#EDE2D4] pt-8 pb-20 min-h-[85vh]">
+            <Seo
+                title="Checkout & Delivery | Forever Fashion"
+                description="Complete your Forever Fashion order securely."
+                noindex
+            />
             {/* Step Progress Header */}
             <div className="max-w-4xl mx-auto mb-10 px-4">
-                <div className="flex items-center justify-between text-xs sm:text-sm font-semibold text-gray-500 border-b pb-4">
-                    <div className="flex items-center gap-2 text-emerald-600">
-                        <span className="w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center text-xs font-bold">✓</span>
+                <div className="flex items-center justify-between text-xs sm:text-sm font-semibold text-[#686868] border-b border-[#EDE2D4] pb-4">
+                    <div className="flex items-center gap-2 text-[#064E45]">
+                        <span className="w-6 h-6 rounded-full bg-[#064E45]/10 flex items-center justify-center text-xs font-bold">✓</span>
                         <span>1. Cart Review</span>
                     </div>
-                    <div className="h-0.5 w-8 sm:w-16 bg-gray-200" />
-                    <div className="flex items-center gap-2 text-black font-bold">
-                        <span className="w-6 h-6 rounded-full bg-black text-white flex items-center justify-center text-xs">2</span>
+                    <div className="h-0.5 w-8 sm:w-16 bg-[#EDE2D4]" />
+                    <div className="flex items-center gap-2 text-[#064E45] font-bold">
+                        <span className="w-6 h-6 rounded-full bg-[#064E45] text-white flex items-center justify-center text-xs">2</span>
                         <span>Delivery Address</span>
                     </div>
-                    <div className="h-0.5 w-8 sm:w-16 bg-gray-200" />
-                    <div className="flex items-center gap-2 text-gray-400">
-                        <span className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center text-xs">3</span>
+                    <div className="h-0.5 w-8 sm:w-16 bg-[#EDE2D4]" />
+                    <div className="flex items-center gap-2 text-[#8C847A]">
+                        <span className="w-6 h-6 rounded-full bg-[#FFFDF9] border border-[#EDE2D4] flex items-center justify-center text-xs">3</span>
                         <span>Payment & Order</span>
                     </div>
                 </div>
@@ -314,8 +320,8 @@ const PlaceOrder = () => {
                 {/* Left Side: Delivery Form & Order Items Review */}
                 <div className="flex flex-col gap-6 w-full lg:max-w-[540px]">
                     <div>
-                        <Title text1={'DELIVERY'} text2={'INFORMATION'} />
-                        <p className="text-xs text-gray-500 mt-1">Please enter your shipping destination details</p>
+                        <Title as="h1" text1={'DELIVERY'} text2={'INFORMATION'} />
+                        <p className="text-xs text-[#686868] mt-1">Please enter your shipping destination details</p>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
@@ -324,7 +330,7 @@ const PlaceOrder = () => {
                             onChange={onChangeHandler}
                             name="firstName"
                             value={formData.firstName}
-                            className="border border-gray-300 rounded-lg py-2.5 px-4 w-full text-sm text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all"
+                            className="bg-[#FFFDF9] border border-[#DFD1C0] rounded-xl py-2.5 px-4 w-full text-sm text-[#171717] placeholder-[#8C847A] focus:outline-none focus:ring-2 focus:ring-[#064E45] focus:border-transparent transition-all"
                             type="text"
                             placeholder="First name *"
                         />
@@ -332,7 +338,7 @@ const PlaceOrder = () => {
                             onChange={onChangeHandler}
                             name="lastName"
                             value={formData.lastName}
-                            className="border border-gray-300 rounded-lg py-2.5 px-4 w-full text-sm text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all"
+                            className="bg-[#FFFDF9] border border-[#DFD1C0] rounded-xl py-2.5 px-4 w-full text-sm text-[#171717] placeholder-[#8C847A] focus:outline-none focus:ring-2 focus:ring-[#064E45] focus:border-transparent transition-all"
                             type="text"
                             placeholder="Last name"
                         />
@@ -344,7 +350,7 @@ const PlaceOrder = () => {
                             onChange={onChangeHandler}
                             name="phone"
                             value={formData.phone}
-                            className="border border-gray-300 rounded-lg py-2.5 px-4 w-full text-sm text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all"
+                            className="bg-[#FFFDF9] border border-[#DFD1C0] rounded-xl py-2.5 px-4 w-full text-sm text-[#171717] placeholder-[#8C847A] focus:outline-none focus:ring-2 focus:ring-[#064E45] focus:border-transparent transition-all"
                             type="tel"
                             placeholder="Mobile Number *"
                         />
@@ -352,7 +358,7 @@ const PlaceOrder = () => {
                             onChange={onChangeHandler}
                             name="email"
                             value={formData.email}
-                            className="border border-gray-300 rounded-lg py-2.5 px-4 w-full text-sm text-gray-500 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all bg-gray-50"
+                            className="border border-[#DFD1C0] rounded-xl py-2.5 px-4 w-full text-sm text-[#686868] placeholder-[#8C847A] focus:outline-none focus:ring-2 focus:ring-[#064E45] focus:border-transparent transition-all bg-[#F5EBDC]/50"
                             type="email"
                             placeholder="Email address"
                         />
@@ -364,7 +370,7 @@ const PlaceOrder = () => {
                             onChange={onChangeHandler}
                             name="pincode"
                             value={formData.pincode}
-                            className="border border-gray-300 rounded-lg py-2.5 px-4 w-full text-sm text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all"
+                            className="bg-[#FFFDF9] border border-[#DFD1C0] rounded-xl py-2.5 px-4 w-full text-sm text-[#171717] placeholder-[#8C847A] focus:outline-none focus:ring-2 focus:ring-[#064E45] focus:border-transparent transition-all"
                             type="text"
                             maxLength={6}
                             placeholder="Pincode *"
@@ -374,7 +380,7 @@ const PlaceOrder = () => {
                             onChange={onChangeHandler}
                             name="street"
                             value={formData.street}
-                            className="border border-gray-300 rounded-lg py-2.5 px-4 w-full text-sm text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all"
+                            className="bg-[#FFFDF9] border border-[#DFD1C0] rounded-xl py-2.5 px-4 w-full text-sm text-[#171717] placeholder-[#8C847A] focus:outline-none focus:ring-2 focus:ring-[#064E45] focus:border-transparent transition-all"
                             type="text"
                             placeholder="Locality / Area *"
                         />
@@ -385,7 +391,7 @@ const PlaceOrder = () => {
                         onChange={onChangeHandler}
                         name="houseNo"
                         value={formData.houseNo}
-                        className="border border-gray-300 rounded-lg py-2.5 px-4 w-full text-sm text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all"
+                        className="bg-[#FFFDF9] border border-[#DFD1C0] rounded-xl py-2.5 px-4 w-full text-sm text-[#171717] placeholder-[#8C847A] focus:outline-none focus:ring-2 focus:ring-[#064E45] focus:border-transparent transition-all"
                         type="text"
                         placeholder="House No., Building, Flat *"
                     />
@@ -394,7 +400,7 @@ const PlaceOrder = () => {
                         onChange={onChangeHandler}
                         name="landmark"
                         value={formData.landmark}
-                        className="border border-gray-300 rounded-lg py-2.5 px-4 w-full text-sm text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all"
+                        className="bg-[#FFFDF9] border border-[#DFD1C0] rounded-xl py-2.5 px-4 w-full text-sm text-[#171717] placeholder-[#8C847A] focus:outline-none focus:ring-2 focus:ring-[#064E45] focus:border-transparent transition-all"
                         type="text"
                         placeholder="Landmark (Optional)"
                     />
@@ -405,7 +411,7 @@ const PlaceOrder = () => {
                             onChange={onChangeHandler}
                             name="city"
                             value={formData.city}
-                            className="border border-gray-300 rounded-lg py-2.5 px-4 w-full text-sm text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all"
+                            className="bg-[#FFFDF9] border border-[#DFD1C0] rounded-xl py-2.5 px-4 w-full text-sm text-[#171717] placeholder-[#8C847A] focus:outline-none focus:ring-2 focus:ring-[#064E45] focus:border-transparent transition-all"
                             type="text"
                             placeholder="City / District *"
                         />
@@ -414,16 +420,16 @@ const PlaceOrder = () => {
                             onChange={onChangeHandler}
                             name="state"
                             value={formData.state}
-                            className="border border-gray-300 rounded-lg py-2.5 px-4 w-full text-sm text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent transition-all"
+                            className="bg-[#FFFDF9] border border-[#DFD1C0] rounded-xl py-2.5 px-4 w-full text-sm text-[#171717] placeholder-[#8C847A] focus:outline-none focus:ring-2 focus:ring-[#064E45] focus:border-transparent transition-all"
                             type="text"
                             placeholder="State *"
                         />
                     </div>
                     
                     <div>
-                        <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Address Type</p>
+                        <p className="text-xs font-bold text-[#686868] uppercase tracking-wider mb-2">Address Type</p>
                         <div className="flex gap-3">
-                            <label className={`flex items-center gap-2 px-4 py-2 rounded-full border transition-all cursor-pointer ${formData.addressType === 'Home' ? 'border-black bg-black text-white font-bold shadow-sm' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}>
+                            <label className={`flex items-center gap-2 px-4 py-2 rounded-full border transition-all cursor-pointer ${formData.addressType === 'Home' ? 'border-[#064E45] bg-[#064E45] text-white font-bold shadow-sm' : 'border-[#EDE2D4] bg-[#FFFDF9] text-[#686868] hover:border-[#064E45]/40'}`}>
                                 <input 
                                     type="radio" 
                                     name="addressType" 
@@ -434,7 +440,7 @@ const PlaceOrder = () => {
                                 />
                                 <span className="text-xs">🏠 Home</span>
                             </label>
-                            <label className={`flex items-center gap-2 px-4 py-2 rounded-full border transition-all cursor-pointer ${formData.addressType === 'Work' ? 'border-black bg-black text-white font-bold shadow-sm' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'}`}>
+                            <label className={`flex items-center gap-2 px-4 py-2 rounded-full border transition-all cursor-pointer ${formData.addressType === 'Work' ? 'border-[#064E45] bg-[#064E45] text-white font-bold shadow-sm' : 'border-[#EDE2D4] bg-[#FFFDF9] text-[#686868] hover:border-[#064E45]/40'}`}>
                                 <input 
                                     type="radio" 
                                     name="addressType" 
@@ -449,22 +455,22 @@ const PlaceOrder = () => {
                     </div>
 
                     {/* Order Item Quick Summary Preview */}
-                    <div className="mt-4 p-4 bg-gray-50 rounded-xl border border-gray-100">
-                        <div className="flex items-center justify-between border-b pb-2 mb-3">
-                            <span className="text-xs font-bold uppercase tracking-wider text-gray-700">Order Items ({totalItemsCount})</span>
-                            <button type="button" onClick={() => navigate('/cart')} className="text-xs text-blue-600 font-semibold hover:underline">Edit Cart</button>
+                    <div className="mt-4 p-4 bg-[#FFFDF9] rounded-2xl border border-[#EDE2D4]">
+                        <div className="flex items-center justify-between border-b border-[#EDE2D4] pb-2 mb-3">
+                            <span className="text-xs font-bold uppercase tracking-wider text-[#064E45]">Order Items ({totalItemsCount})</span>
+                            <button type="button" onClick={() => navigate('/cart')} className="text-xs text-[#FF6845] font-semibold hover:underline">Edit Cart</button>
                         </div>
                         <div className="flex flex-col gap-2.5 max-h-48 overflow-y-auto pr-1">
                             {orderItems.map((item, idx) => (
-                                <div key={idx} className="flex items-center justify-between text-xs text-gray-700">
+                                <div key={idx} className="flex items-center justify-between text-xs text-[#171717]">
                                     <div className="flex items-center gap-2">
-                                        <img className="w-8 h-10 object-cover rounded" src={item.image[0]} alt="" />
+                                        <img className="w-8 h-10 object-cover rounded-lg border border-[#EDE2D4]" src={item.image[0]} loading="lazy" decoding="async" alt={item.name || 'Order item'} />
                                         <div>
                                             <p className="font-semibold line-clamp-1">{item.name}</p>
-                                            <p className="text-gray-400">Size: {item.size} • Qty: {item.quantity}</p>
+                                            <p className="text-[#686868]">Size: {item.size} • Qty: {item.quantity}</p>
                                         </div>
                                     </div>
-                                    <span className="font-bold text-gray-900">{currency}{(item.price * item.quantity).toFixed(2)}</span>
+                                    <span className="font-bold text-[#064E45]">{currency}{(item.price * item.quantity).toFixed(2)}</span>
                                 </div>
                             ))}
                         </div>
@@ -477,7 +483,7 @@ const PlaceOrder = () => {
 
                     <div className="mt-10">
                         <Title text1={'PAYMENT'} text2={'METHOD'} />
-                        <p className="text-xs text-gray-500 mt-1 mb-4">Select your preferred payment method</p>
+                        <p className="text-xs text-[#686868] mt-1 mb-4">Select your preferred payment method</p>
 
                         {/* Payment Options Grid */}
                         <div className="flex flex-col gap-3">
@@ -486,24 +492,24 @@ const PlaceOrder = () => {
                                 onClick={() => {
                                     if (karmaScore >= 40) setMethod('cod');
                                 }}
-                                className={`flex flex-col gap-2 border rounded-xl p-4 transition-all duration-200 ${
+                                className={`flex flex-col gap-2 border rounded-2xl p-4 transition-all duration-200 ${
                                     karmaScore < 40 
-                                        ? 'border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed'
+                                        ? 'border-[#EDE2D4] bg-[#F5EBDC]/50 opacity-60 cursor-not-allowed'
                                         : method === 'cod' 
-                                            ? 'border-black bg-gray-50 shadow-sm ring-1 ring-black cursor-pointer' 
-                                            : 'border-gray-200 hover:border-gray-300 cursor-pointer'
+                                            ? 'border-[#064E45] bg-[#FFFDF9] shadow-sm ring-1 ring-[#064E45] cursor-pointer' 
+                                            : 'border-[#EDE2D4] bg-[#FFFDF9] hover:border-[#064E45]/40 cursor-pointer'
                                 }`}
                             >
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-3">
-                                        <span className={`w-4 h-4 rounded-full border flex items-center justify-center ${method === 'cod' ? 'border-black bg-black' : 'border-gray-400'}`}>
+                                        <span className={`w-4 h-4 rounded-full border flex items-center justify-center ${method === 'cod' ? 'border-[#064E45] bg-[#064E45]' : 'border-[#8C847A]'}`}>
                                             {method === 'cod' && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                                         </span>
-                                        <span className={`text-sm font-bold ${karmaScore < 40 ? 'text-gray-500 line-through' : 'text-gray-900'}`}>
+                                        <span className={`text-sm font-bold ${karmaScore < 40 ? 'text-[#8C847A] line-through' : 'text-[#171717]'}`}>
                                             CASH ON DELIVERY (COD)
                                         </span>
                                     </div>
-                                    {karmaScore >= 40 && <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Popular</span>}
+                                    {karmaScore >= 40 && <span className="text-xs font-semibold text-[#064E45] bg-[#064E45]/10 px-2.5 py-0.5 rounded-full">Popular</span>}
                                 </div>
                                 
                                 {karmaScore < 40 ? (
@@ -523,33 +529,33 @@ const PlaceOrder = () => {
                             {/* Stripe Option */}
                             <div
                                 onClick={() => setMethod('stripe')}
-                                className={`flex items-center justify-between border rounded-xl p-4 cursor-pointer transition-all duration-200 ${
-                                    method === 'stripe' ? 'border-black bg-gray-50 shadow-sm ring-1 ring-black' : 'border-gray-200 hover:border-gray-300'
+                                className={`flex items-center justify-between border rounded-2xl p-4 cursor-pointer transition-all duration-200 ${
+                                    method === 'stripe' ? 'border-[#064E45] bg-[#FFFDF9] shadow-sm ring-1 ring-[#064E45]' : 'border-[#EDE2D4] bg-[#FFFDF9] hover:border-[#064E45]/40'
                                 }`}
                             >
                                 <div className="flex items-center gap-3">
-                                    <span className={`w-4 h-4 rounded-full border flex items-center justify-center ${method === 'stripe' ? 'border-black bg-black' : 'border-gray-400'}`}>
+                                    <span className={`w-4 h-4 rounded-full border flex items-center justify-center ${method === 'stripe' ? 'border-[#064E45] bg-[#064E45]' : 'border-[#8C847A]'}`}>
                                         {method === 'stripe' && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                                     </span>
                                     <img className="h-5" src={assets.stripe_logo} alt="Stripe" />
                                 </div>
-                                <span className="text-xs text-gray-400">Cards / Apple Pay</span>
+                                <span className="text-xs text-[#686868]">Cards / Apple Pay</span>
                             </div>
 
                             {/* Razorpay Option */}
                             <div
                                 onClick={() => setMethod('razorpay')}
-                                className={`flex items-center justify-between border rounded-xl p-4 cursor-pointer transition-all duration-200 ${
-                                    method === 'razorpay' ? 'border-black bg-gray-50 shadow-sm ring-1 ring-black' : 'border-gray-200 hover:border-gray-300'
+                                className={`flex items-center justify-between border rounded-2xl p-4 cursor-pointer transition-all duration-200 ${
+                                    method === 'razorpay' ? 'border-[#064E45] bg-[#FFFDF9] shadow-sm ring-1 ring-[#064E45]' : 'border-[#EDE2D4] bg-[#FFFDF9] hover:border-[#064E45]/40'
                                 }`}
                             >
                                 <div className="flex items-center gap-3">
-                                    <span className={`w-4 h-4 rounded-full border flex items-center justify-center ${method === 'razorpay' ? 'border-black bg-black' : 'border-gray-400'}`}>
+                                    <span className={`w-4 h-4 rounded-full border flex items-center justify-center ${method === 'razorpay' ? 'border-[#064E45] bg-[#064E45]' : 'border-[#8C847A]'}`}>
                                         {method === 'razorpay' && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                                     </span>
                                     <img className="h-5" src={assets.razorpay_logo} alt="Razorpay" />
                                 </div>
-                                <span className="text-xs text-gray-400">UPI / Netbanking</span>
+                                <span className="text-xs text-[#686868]">UPI / Netbanking</span>
                             </div>
                         </div>
 
@@ -558,10 +564,10 @@ const PlaceOrder = () => {
                             <button
                                 type="submit"
                                 disabled={isSubmitting || isCartEmpty}
-                                className={`w-full py-4 rounded-xl text-sm font-bold tracking-wider transition-all duration-200 flex items-center justify-center gap-2 shadow-md ${
+                                className={`w-full py-4 rounded-full text-sm font-bold tracking-wider transition-all duration-200 flex items-center justify-center gap-2 shadow-md ${
                                     isSubmitting || isCartEmpty
-                                        ? 'bg-gray-400 text-white cursor-not-allowed opacity-70'
-                                        : 'bg-black text-white hover:bg-gray-800 active:scale-[0.99]'
+                                        ? 'bg-[#EDE2D4] text-[#8C847A] cursor-not-allowed opacity-70'
+                                        : 'bg-[#064E45] text-white hover:bg-[#043B34] active:scale-[0.99]'
                                 }`}
                             >
                                 {isSubmitting ? (

@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { ShopContext } from '../context/ShopContext';
 import { assets } from '../assets/assets';
 import RelatedProducts from '../components/RelatedProducts';
@@ -7,6 +7,14 @@ import SizeGuideModal from '../components/SizeGuideModal';
 import NotifyMeModal from '../components/NotifyMeModal';
 import VirtualTryOnModal from '../components/VirtualTryOnModal';
 import AutoBundlerModal from '../components/AutoBundlerModal';
+import Seo from '../components/Seo';
+import {
+  buildBreadcrumbSchema,
+  buildProductSchema,
+  getSiteOrigin,
+  optimizeImageUrl,
+  truncateMeta,
+} from '../utils/seo';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import { Ruler, Scale, RotateCcw, Banknote } from 'lucide-react';
@@ -200,8 +208,66 @@ const Product = () => {
   const displayRating = productData?.averageRating || reviewData.stats.averageRating || 0;
   const displayTotalReviews = productData?.totalReviews || reviewData.stats.totalReviews || reviewData.reviews.length;
 
+  const primaryCategory = productData
+    ? (Array.isArray(productData.category) ? productData.category[0] : productData.category) || 'Fashion'
+    : 'Fashion';
+  const origin = getSiteOrigin();
+  const breadcrumbItems = productData
+    ? [
+        { name: 'Home', path: '/' },
+        { name: 'Collection', path: '/collection' },
+        { name: primaryCategory, path: `/collection?category=${encodeURIComponent(primaryCategory)}` },
+        { name: productData.name, path: `/product/${productData._id}` },
+      ]
+    : [];
+  const productSchemas = productData
+    ? [
+        buildProductSchema(productData, {
+          origin,
+          currencyCode: 'INR',
+          reviews: reviewData.reviews,
+          ratingStats: reviewData.stats,
+          inStock: currentVariantStock.status !== 'OUT_OF_STOCK',
+        }),
+        buildBreadcrumbSchema(breadcrumbItems, origin),
+      ]
+    : [];
+  const productSeoDescription = productData
+    ? truncateMeta(
+        `${productData.name} by ${productData.brand || 'Forever Fashion'} — ${productData.description || `Shop ${primaryCategory} apparel crafted for timeless comfort.`}`,
+        158
+      )
+    : '';
+
   return productData ? (
-    <div className='border-t-2 pt-10 transition-opacity ease-in duration-500 opacity-100 pb-16'>
+    <div className='border-t border-[#EDE2D4] pt-6 sm:pt-8 transition-opacity ease-in duration-500 opacity-100 pb-16'>
+      <Seo
+        title={`${productData.name} — ${primaryCategory} | Forever Fashion`}
+        description={productSeoDescription}
+        canonicalPath={`/product/${productData._id}`}
+        type="product"
+        image={optimizeImageUrl(productData.image?.[0], 1000)}
+        structuredData={productSchemas}
+      />
+
+      {/* Semantic Breadcrumb Navigation */}
+      <nav aria-label="Breadcrumb" className="mb-5 text-xs text-[#686868] flex flex-wrap items-center gap-1.5">
+        <Link to="/" className="hover:text-[#064E45] transition-colors">Home</Link>
+        <span aria-hidden="true">/</span>
+        <Link to="/collection" className="hover:text-[#064E45] transition-colors">Collection</Link>
+        <span aria-hidden="true">/</span>
+        <Link
+          to={`/collection?category=${encodeURIComponent(primaryCategory)}`}
+          className="hover:text-[#064E45] transition-colors"
+        >
+          {primaryCategory}
+        </Link>
+        <span aria-hidden="true">/</span>
+        <span className="text-[#171717] font-medium truncate max-w-[220px] sm:max-w-xs" aria-current="page">
+          {productData.name}
+        </span>
+      </nav>
+
       {/*----------- Product Top Section-------------- */}
       <div className='flex gap-12 sm:gap-12 flex-col sm:flex-row'>
 
@@ -211,15 +277,23 @@ const Product = () => {
             {productData.image.map((item, index) => (
               <img
                 onClick={() => setImage(item)}
-                src={item}
+                src={optimizeImageUrl(item, 240)}
                 key={index}
+                loading="lazy"
+                decoding="async"
                 className='w-[24%] sm:w-full sm:mb-3 flex-shrink-0 cursor-pointer rounded-lg border border-gray-100 hover:border-black transition-colors'
-                alt=""
+                alt={`${productData.name} view ${index + 1}`}
               />
             ))}
           </div>
           <div className='w-full sm:w-[80%] relative group'>
-            <img className='w-full h-auto rounded-2xl border border-gray-100' src={image} alt="" />
+            <img
+              className='w-full h-auto rounded-2xl border border-gray-100'
+              src={optimizeImageUrl(image, 1000)}
+              fetchPriority="high"
+              decoding="async"
+              alt={`${productData.name} by ${productData.brand || 'Forever Fashion'}`}
+            />
             <button
               onClick={() => toggleWishlist(productData._id)}
               className={`absolute top-4 right-4 w-10 h-10 rounded-full bg-white/90 backdrop-blur-xs flex items-center justify-center transition-all duration-300 shadow-md ${
@@ -293,7 +367,7 @@ const Product = () => {
                 </div>
                 <button
                   onClick={() => setIsBankOffersOpen(true)}
-                  className='text-xs font-bold text-indigo-700 hover:text-indigo-900 underline flex items-center gap-1 cursor-pointer'
+                  className='text-xs font-bold text-[#064E45] hover:text-[#FF6845] underline flex items-center gap-1 cursor-pointer transition-colors'
                 >
                   View Terms ➔
                 </button>
@@ -312,7 +386,7 @@ const Product = () => {
                   const badgeStyle = colorMap[offer.themeColor] || colorMap.indigo;
 
                   return (
-                    <div key={offer._id} className='p-3 bg-white rounded-xl border border-gray-200/80 shadow-2xs space-y-1 transition-colors'>
+                    <div key={offer._id} className='p-3 bg-[#FFFDF9] rounded-2xl border border-[#EDE2D4] shadow-2xs space-y-1 transition-colors'>
                       <div className='flex items-center justify-between'>
                         <span className={`text-[11px] font-black px-2 py-0.5 rounded-md border ${badgeStyle}`}>
                           {offer.bankName}
@@ -354,7 +428,7 @@ const Product = () => {
 
             {token && userAddress ? (
               /* Logged In & Saved Profile Address Auto-Detected */
-              <div className='bg-white p-3.5 rounded-xl border border-gray-200 shadow-2xs flex items-start justify-between gap-3'>
+              <div className='bg-[#FFFDF9] p-3.5 rounded-2xl border border-[#EDE2D4] shadow-2xs flex items-start justify-between gap-3'>
                 <div className='space-y-1 text-xs'>
                   <div className='flex items-center gap-1.5 font-bold text-gray-900 flex-wrap'>
                     <span>Deliver to: {userAddress.firstName} {userAddress.lastName}</span>
@@ -389,11 +463,11 @@ const Product = () => {
                     placeholder='Enter 6-digit Pincode (e.g. 400001)'
                     value={pincodeInput}
                     onChange={(e) => setPincodeInput(e.target.value.replace(/\D/g, ''))}
-                    className='flex-1 border border-gray-300 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-black bg-white'
+                    className='flex-1 border border-[#DFD1C0] rounded-full px-4 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#064E45] bg-white'
                   />
                   <button
                     onClick={handleCheckPincode}
-                    className='bg-black hover:bg-gray-800 text-white font-bold text-xs px-4 py-2 rounded-xl transition-all shadow-xs cursor-pointer'
+                    className='bg-[#064E45] hover:bg-[#043B34] text-white font-bold text-xs px-5 py-2 rounded-full transition-all shadow-xs cursor-pointer'
                   >
                     Check
                   </button>
@@ -433,7 +507,7 @@ const Product = () => {
                   >
                     <img src={variant.image[0]} alt="Color variant" className="w-full h-full object-cover" />
                     {variant._id === productData._id && (
-                      <div className="absolute top-1 right-1 bg-black rounded-full p-0.5">
+                      <div className="absolute top-1 right-1 bg-[#064E45] rounded-full p-0.5">
                         <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
                         </svg>
@@ -466,7 +540,7 @@ const Product = () => {
                     key={index}
                     onClick={() => setSize(item)}
                     className={`relative border-2 min-w-12 h-12 px-3.5 flex items-center justify-center font-bold rounded-xl transition-all cursor-pointer text-xs ${
-                      isSelected ? 'border-black bg-black text-white shadow-sm' : 'border-gray-200 bg-white text-gray-800 hover:border-gray-400'
+                      isSelected ? 'border-[#064E45] bg-[#064E45] text-white shadow-sm' : 'border-[#EDE2D4] bg-[#FFFDF9] text-[#171717] hover:border-[#064E45]/50'
                     } ${stock.status === 'OUT_OF_STOCK' ? 'opacity-70' : ''}`}
                   >
                     <span>{item}</span>
@@ -499,7 +573,7 @@ const Product = () => {
           <div className='mb-4'>
             <button
               onClick={() => setIsTryOnOpen(true)}
-              className='w-full bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 hover:from-indigo-700 hover:via-purple-700 hover:to-pink-600 text-white py-3.5 rounded-xl text-xs font-bold transition-all shadow-md active:scale-[0.98] uppercase flex items-center justify-center gap-2'
+              className='w-full bg-gradient-to-r from-[#064E45] via-[#0B6E61] to-[#FF6845] hover:from-[#043B34] hover:to-[#E85432] text-white py-3.5 rounded-full text-xs font-bold tracking-wider transition-all shadow-md active:scale-[0.98] uppercase flex items-center justify-center gap-2'
             >
               <span className="text-sm">✨</span> AI VIRTUAL TRY-ON (BETA)
             </button>
@@ -510,7 +584,7 @@ const Product = () => {
             <div className='flex flex-col sm:flex-row gap-3'>
               <button
                 onClick={() => setIsNotifyOpen(true)}
-                className='flex-1 bg-amber-500 hover:bg-amber-600 text-white py-4 rounded-xl text-xs font-bold transition-all uppercase shadow-md flex items-center justify-center gap-2 active:scale-98'
+                className='flex-1 bg-[#FF6845] hover:bg-[#E85432] text-white py-4 rounded-full text-xs font-bold transition-all uppercase shadow-md flex items-center justify-center gap-2 active:scale-98'
               >
                 <span>🔔 NOTIFY ME WHEN AVAILABLE</span>
               </button>
@@ -528,7 +602,7 @@ const Product = () => {
                     setIsBundlerOpen(true);
                   }
                 }}
-                className='flex-1 bg-[#ff9f00] hover:bg-amber-600 text-white py-4 rounded-xl text-xs font-bold active:scale-98 transition-all uppercase shadow-md'
+                className='flex-1 bg-[#064E45] hover:bg-[#043B34] text-white py-4 rounded-full text-xs font-bold tracking-wider active:scale-98 transition-all uppercase shadow-md'
               >
                 ADD TO CART
               </button>
@@ -539,7 +613,7 @@ const Product = () => {
                     navigate('/cart'); 
                   }
                 }}
-                className='flex-1 bg-[#fb641b] hover:bg-orange-600 text-white py-4 rounded-xl text-xs font-bold active:scale-98 transition-all uppercase shadow-md'
+                className='flex-1 bg-[#FF6845] hover:bg-[#E85432] text-white py-4 rounded-full text-xs font-bold tracking-wider active:scale-98 transition-all uppercase shadow-md'
               >
                 BUY NOW
               </button>
@@ -547,22 +621,22 @@ const Product = () => {
           )}
 
           {/* Compare & Extra Info */}
-          <div className='mt-5 flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-gray-100 text-xs bg-gray-50/50 p-4 rounded-xl'>
+          <div className='mt-5 flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-[#EDE2D4] text-xs bg-[#FFFDF9] p-4 rounded-2xl border border-[#EDE2D4]'>
             <button
               onClick={() => addToCompare(productData)}
-              className={`font-bold px-4 py-2 rounded-full border transition-all flex items-center gap-2 active:scale-95 shadow-sm ${
-                inCompare ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50 hover:border-gray-300'
+              className={`font-bold px-4 py-2 rounded-full border transition-all flex items-center gap-2 active:scale-95 shadow-2xs ${
+                inCompare ? 'bg-[#064E45]/10 text-[#064E45] border-[#064E45]/25' : 'bg-white text-[#171717] border-[#EDE2D4] hover:border-[#064E45]/40'
               }`}
             >
-              <Scale className={`w-3.5 h-3.5 ${inCompare ? 'text-emerald-500' : 'text-gray-500'}`} /> {inCompare ? 'In Compare List' : 'Add to Compare'}
+              <Scale className={`w-3.5 h-3.5 ${inCompare ? 'text-[#064E45]' : 'text-[#686868]'}`} /> {inCompare ? 'In Compare List' : 'Add to Compare'}
             </button>
-            <div className='flex flex-wrap items-center justify-center gap-3 text-gray-600 font-medium'>
-              <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full border border-gray-200 shadow-sm">
-                <RotateCcw className="w-4 h-4 text-blue-500" />
+            <div className='flex flex-wrap items-center justify-center gap-3 text-[#686868] font-medium'>
+              <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full border border-[#EDE2D4] shadow-2xs">
+                <RotateCcw className="w-4 h-4 text-[#FF6845]" />
                 <span>7 Days Return</span>
               </div>
-              <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full border border-gray-200 shadow-sm">
-                <Banknote className="w-4 h-4 text-green-500" />
+              <div className="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full border border-[#EDE2D4] shadow-2xs">
+                <Banknote className="w-4 h-4 text-[#064E45]" />
                 <span>COD Available</span>
               </div>
             </div>
@@ -573,13 +647,13 @@ const Product = () => {
       {/*----------- Tabs: Product Specifications & Customer Reviews ----------- */}
       <div className='mt-16'>
         {/* Tab Selector Buttons */}
-        <div className='flex border-b border-gray-200'>
+        <div className='flex border-b border-[#EDE2D4]'>
           <button
             onClick={() => setActiveTab('specs')}
             className={`px-6 py-3.5 text-xs sm:text-sm font-bold transition-all border-b-2 ${
               activeTab === 'specs'
-                ? 'border-black text-black'
-                : 'border-transparent text-gray-400 hover:text-gray-700'
+                ? 'border-[#064E45] text-[#064E45]'
+                : 'border-transparent text-[#686868] hover:text-[#171717]'
             }`}
           >
             📋 Detailed Specifications & Product Info
@@ -589,12 +663,12 @@ const Product = () => {
             onClick={() => setActiveTab('reviews')}
             className={`px-6 py-3.5 text-xs sm:text-sm font-bold transition-all border-b-2 flex items-center gap-2 ${
               activeTab === 'reviews'
-                ? 'border-black text-black'
-                : 'border-transparent text-gray-400 hover:text-gray-700'
+                ? 'border-[#064E45] text-[#064E45]'
+                : 'border-transparent text-[#686868] hover:text-[#171717]'
             }`}
           >
             <span>⭐ Customer Reviews</span>
-            <span className="bg-gray-100 text-gray-800 text-xs px-2 py-0.5 rounded-full font-semibold">
+            <span className="bg-[#FFFDF9] border border-[#EDE2D4] text-[#064E45] text-xs px-2 py-0.5 rounded-full font-semibold">
               {displayTotalReviews}
             </span>
           </button>
@@ -602,63 +676,63 @@ const Product = () => {
 
         {/* Tab 1: Detailed Specifications & Product Information */}
         {activeTab === 'specs' && (
-          <div className='py-6 space-y-6 text-sm text-gray-700 animate-fade-in'>
+          <div className='py-6 space-y-6 text-sm text-[#171717] animate-fade-in'>
             {/* Detailed Attributes Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-gray-50/70 p-4 rounded-xl border border-gray-200/80 space-y-2">
-                <h4 className="font-bold text-xs text-gray-900 uppercase tracking-wider mb-3">Product Overview</h4>
+              <div className="bg-[#FFFDF9] p-4 rounded-2xl border border-[#EDE2D4] space-y-2">
+                <h4 className="font-bold text-xs text-[#064E45] uppercase tracking-wider mb-3">Product Overview</h4>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <span className="text-gray-500 font-medium">Seller / Store:</span>
-                  <span className="font-bold text-gray-900">{productData.storeName || 'Forever Official'}</span>
+                  <span className="text-[#686868] font-medium">Seller / Store:</span>
+                  <span className="font-bold text-[#171717]">{productData.storeName || 'Forever Official'}</span>
                   
-                  <span className="text-gray-500 font-medium">Brand:</span>
-                  <span className="font-bold text-gray-900">{productData.brand || 'Forever Fashion'}</span>
+                  <span className="text-[#686868] font-medium">Brand:</span>
+                  <span className="font-bold text-[#171717]">{productData.brand || 'Forever Fashion'}</span>
                   
-                  <span className="text-gray-500 font-medium">Category:</span>
-                  <span className="font-bold text-gray-900">{Array.isArray(productData.category) ? productData.category.join(', ') : productData.category}</span>
+                  <span className="text-[#686868] font-medium">Category:</span>
+                  <span className="font-bold text-[#171717]">{Array.isArray(productData.category) ? productData.category.join(', ') : productData.category}</span>
                   
-                  <span className="text-gray-500 font-medium">Type / SubCategory:</span>
-                  <span className="font-bold text-gray-900">{productData.subCategory}</span>
+                  <span className="text-[#686868] font-medium">Type / SubCategory:</span>
+                  <span className="font-bold text-[#171717]">{productData.subCategory}</span>
 
-                  <span className="text-gray-500 font-medium">Available Sizes:</span>
-                  <span className="font-bold text-gray-900">{productData.sizes?.join(', ')}</span>
+                  <span className="text-[#686868] font-medium">Available Sizes:</span>
+                  <span className="font-bold text-[#171717]">{productData.sizes?.join(', ')}</span>
 
-                  <span className="text-gray-500 font-medium">Return Policy:</span>
-                  <span className="font-bold text-gray-900">{productData.returnAvailable ? '7 Days Return Available' : 'Non-Returnable'}</span>
+                  <span className="text-[#686868] font-medium">Return Policy:</span>
+                  <span className="font-bold text-[#171717]">{productData.returnAvailable ? '7 Days Return Available' : 'Non-Returnable'}</span>
 
-                  <span className="text-gray-500 font-medium">Cash On Delivery:</span>
-                  <span className="font-bold text-gray-900">{productData.cashOnDelivery ? 'Available' : 'Prepaid Only'}</span>
+                  <span className="text-[#686868] font-medium">Cash On Delivery:</span>
+                  <span className="font-bold text-[#171717]">{productData.cashOnDelivery ? 'Available' : 'Prepaid Only'}</span>
                 </div>
               </div>
 
-              <div className="bg-gray-50/70 p-4 rounded-xl border border-gray-200/80 space-y-2">
-                <h4 className="font-bold text-xs text-gray-900 uppercase tracking-wider mb-3">Fabric & Care Details</h4>
+              <div className="bg-[#FFFDF9] p-4 rounded-2xl border border-[#EDE2D4] space-y-2">
+                <h4 className="font-bold text-xs text-[#064E45] uppercase tracking-wider mb-3">Fabric & Care Details</h4>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <span className="text-gray-500 font-medium">Fabric / Material:</span>
-                  <span className="font-bold text-gray-900">{productData.fabric || '100% Premium Breathable Cotton'}</span>
+                  <span className="text-[#686868] font-medium">Fabric / Material:</span>
+                  <span className="font-bold text-[#171717]">{productData.fabric || '100% Premium Breathable Cotton'}</span>
 
-                  <span className="text-gray-500 font-medium">Fit Type:</span>
-                  <span className="font-bold text-gray-900">{productData.fit || 'Regular / Tailored Fit'}</span>
+                  <span className="text-[#686868] font-medium">Fit Type:</span>
+                  <span className="font-bold text-[#171717]">{productData.fit || 'Regular / Tailored Fit'}</span>
 
-                  <span className="text-gray-500 font-medium">Pattern:</span>
-                  <span className="font-bold text-gray-900">{productData.pattern || 'Solid Classic'}</span>
+                  <span className="text-[#686868] font-medium">Pattern:</span>
+                  <span className="font-bold text-[#171717]">{productData.pattern || 'Solid Classic'}</span>
 
-                  <span className="text-gray-500 font-medium">Sleeve / Neck:</span>
-                  <span className="font-bold text-gray-900">{productData.sleeve || productData.neck || 'Standard Design'}</span>
+                  <span className="text-[#686868] font-medium">Sleeve / Neck:</span>
+                  <span className="font-bold text-[#171717]">{productData.sleeve || productData.neck || 'Standard Design'}</span>
 
-                  <span className="text-gray-500 font-medium">Occasion:</span>
-                  <span className="font-bold text-gray-900">{productData.occasion || 'Casual & Everyday Wear'}</span>
+                  <span className="text-[#686868] font-medium">Occasion:</span>
+                  <span className="font-bold text-[#171717]">{productData.occasion || 'Casual & Everyday Wear'}</span>
 
-                  <span className="text-gray-500 font-medium">Care Instructions:</span>
-                  <span className="font-bold text-gray-900">{productData.careInstructions || 'Machine wash cold with like colors'}</span>
+                  <span className="text-[#686868] font-medium">Care Instructions:</span>
+                  <span className="font-bold text-[#171717]">{productData.careInstructions || 'Machine wash cold with like colors'}</span>
                 </div>
               </div>
             </div>
 
             {/* Description Details */}
-            <div className="p-5 bg-white rounded-xl border border-gray-200/80 space-y-3 shadow-xs">
-              <h4 className="font-bold text-sm text-gray-900 uppercase tracking-wider">Complete Description</h4>
-              <p className="text-sm sm:text-base text-gray-700 leading-[1.8] font-medium">{productData.description}</p>
+            <div className="p-5 bg-[#FFFDF9] rounded-2xl border border-[#EDE2D4] space-y-3 shadow-2xs">
+              <h4 className="font-bold text-sm text-[#064E45] uppercase tracking-wider">Complete Description</h4>
+              <p className="text-sm sm:text-base text-[#171717] leading-[1.8] font-medium">{productData.description}</p>
             </div>
           </div>
         )}
@@ -667,19 +741,19 @@ const Product = () => {
         {activeTab === 'reviews' && (
           <div className='py-6 space-y-8 animate-fade-in'>
             {/* Rating Summary Header */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-gray-50 p-6 rounded-2xl border border-gray-200/80">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-[#FFFDF9] p-6 rounded-2xl border border-[#EDE2D4]">
               {/* Score Box */}
-              <div className="flex flex-col items-center justify-center text-center p-4 bg-white rounded-xl border border-gray-100 shadow-2xs">
-                <span className="text-4xl font-black text-gray-900">{displayRating}</span>
+              <div className="flex flex-col items-center justify-center text-center p-4 bg-white rounded-2xl border border-[#EDE2D4] shadow-2xs">
+                <span className="text-4xl font-black text-[#064E45]">{displayRating}</span>
                 <div className="flex items-center gap-1 my-1">
                   {[1, 2, 3, 4, 5].map((st) => (
-                    <span key={st} className={`text-base ${st <= Math.round(displayRating) ? 'text-amber-400' : 'text-gray-200'}`}>
+                    <span key={st} className={`text-base ${st <= Math.round(displayRating) ? 'text-[#FF6845]' : 'text-[#EDE2D4]'}`}>
                       ★
                     </span>
                   ))}
                 </div>
-                <span className="text-xs text-gray-500 font-medium">Based on {displayTotalReviews} Verified Ratings</span>
-                <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold mt-2">
+                <span className="text-xs text-[#686868] font-medium">Based on {displayTotalReviews} Verified Ratings</span>
+                <span className="text-[10px] bg-[#064E45]/10 text-[#064E45] px-2.5 py-0.5 rounded-full font-bold mt-2">
                   ✓ 100% Genuine Buyer Reviews
                 </span>
               </div>
@@ -691,22 +765,22 @@ const Product = () => {
                   const pct = displayTotalReviews > 0 ? Math.round((count / displayTotalReviews) * 100) : 0;
                   return (
                     <div key={star} className="flex items-center gap-2">
-                      <span className="w-8 text-gray-600 font-semibold">{star} ★</span>
-                      <div className="flex-1 bg-gray-200 rounded-full h-2 overflow-hidden">
+                      <span className="w-8 text-[#686868] font-semibold">{star} ★</span>
+                      <div className="flex-1 bg-[#EDE2D4] rounded-full h-2 overflow-hidden">
                         <div
-                          className="bg-amber-400 h-full rounded-full transition-all duration-500"
+                          className="bg-[#FF6845] h-full rounded-full transition-all duration-500"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <span className="w-8 text-right text-gray-500 font-light">{count}</span>
+                      <span className="w-8 text-right text-[#686868] font-light">{count}</span>
                     </div>
                   );
                 })}
               </div>
 
               {/* Attribute Breakdown */}
-              <div className="space-y-2 flex flex-col justify-center text-xs border-t md:border-t-0 md:border-l border-gray-200 pt-4 md:pt-0 md:pl-6">
-                <p className="font-bold text-gray-900 uppercase tracking-wider mb-1">Attribute Scores</p>
+              <div className="space-y-2 flex flex-col justify-center text-xs border-t md:border-t-0 md:border-l border-[#EDE2D4] pt-4 md:pt-0 md:pl-6">
+                <p className="font-bold text-[#064E45] uppercase tracking-wider mb-1">Attribute Scores</p>
                 {[
                   { label: 'Fit & Sizing', score: reviewData.stats.attributeAverages.fit },
                   { label: 'Fabric Quality', score: reviewData.stats.attributeAverages.quality },
@@ -727,19 +801,19 @@ const Product = () => {
               <h3 className="font-bold text-base text-gray-900">Customer Feedback & Photos</h3>
 
               {reviewData.reviews.length === 0 ? (
-                <div className="py-12 text-center bg-gray-50 rounded-2xl border border-gray-200/80 p-6">
-                  <p className="text-sm font-semibold text-gray-700">No written reviews yet for this product.</p>
-                  <p className="text-xs text-gray-500 font-light mt-1">
+                <div className="py-12 text-center bg-[#FFFDF9] rounded-2xl border border-[#EDE2D4] p-6">
+                  <p className="text-sm font-semibold text-[#171717]">No written reviews yet for this product.</p>
+                  <p className="text-xs text-[#686868] font-light mt-1">
                     Purchased this item? You can submit your review directly from your <b>My Orders</b> page after delivery!
                   </p>
                 </div>
               ) : (
                 <div className="space-y-4">
                   {reviewData.reviews.map((rev) => (
-                    <div key={rev._id} className="p-4 sm:p-5 bg-white border border-gray-200/80 rounded-2xl shadow-2xs space-y-3">
+                    <div key={rev._id} className="p-4 sm:p-5 bg-[#FFFDF9] border border-[#EDE2D4] rounded-2xl shadow-2xs space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-full bg-gray-900 text-white font-bold flex items-center justify-center text-xs">
+                          <div className="w-8 h-8 rounded-full bg-[#064E45] text-white font-bold flex items-center justify-center text-xs">
                             {rev.userName ? rev.userName[0].toUpperCase() : 'U'}
                           </div>
                           <div>
@@ -758,9 +832,9 @@ const Product = () => {
                         </div>
 
                         {/* Star Score */}
-                        <div className="flex items-center gap-0.5 bg-amber-50 border border-amber-200 px-2 py-1 rounded-lg">
+                        <div className="flex items-center gap-0.5 bg-[#FFF7ED] border border-[#EDE2D4] px-2 py-1 rounded-full">
                           {[1, 2, 3, 4, 5].map((st) => (
-                            <span key={st} className={`text-xs ${st <= rev.rating ? 'text-amber-400' : 'text-gray-200'}`}>
+                            <span key={st} className={`text-xs ${st <= rev.rating ? 'text-[#FF6845]' : 'text-[#EDE2D4]'}`}>
                               ★
                             </span>
                           ))}
@@ -843,40 +917,40 @@ const Product = () => {
           onClick={() => setIsBankOffersOpen(false)}
         >
           <div
-            className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-gray-100 relative"
+            className="bg-[#FFFDF9] rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-[#EDE2D4] relative"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
+            <div className="flex items-center justify-between border-b border-[#EDE2D4] pb-3">
+              <h3 className="text-base font-editorial font-bold text-[#064E45] flex items-center gap-2">
                 <span>🏦</span> Bank & Payment Offer Details
               </h3>
               <button
                 onClick={() => setIsBankOffersOpen(false)}
-                className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center font-bold"
+                className="w-8 h-8 rounded-full bg-[#FFF7ED] hover:bg-[#EDE2D4] text-[#064E45] flex items-center justify-center font-bold"
               >
                 ✕
               </button>
             </div>
 
-            <div className="space-y-3.5 max-h-[60vh] overflow-y-auto pr-1 text-xs text-gray-700">
+            <div className="space-y-3.5 max-h-[60vh] overflow-y-auto pr-1 text-xs text-[#686868]">
               {bankOffers.map((offer) => (
-                <div key={offer._id} className="p-3.5 bg-slate-50/80 rounded-2xl border border-slate-200/80 space-y-1">
+                <div key={offer._id} className="p-3.5 bg-[#FFF7ED]/70 rounded-2xl border border-[#EDE2D4] space-y-1">
                   <div className="flex items-center justify-between">
-                    <p className="font-bold text-gray-900 text-xs sm:text-sm flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 text-[11px] font-black">{offer.bankName}</span>
+                    <p className="font-bold text-[#171717] text-xs sm:text-sm flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-full bg-[#064E45]/10 text-[#064E45] text-[11px] font-black">{offer.bankName}</span>
                       <span>({offer.badgeText})</span>
                     </p>
-                    {offer.minPurchase > 0 && <span className="text-[10px] text-gray-500 font-bold bg-gray-100 px-2 py-0.5 rounded-full">Min: ₹{offer.minPurchase}</span>}
+                    {offer.minPurchase > 0 && <span className="text-[10px] text-[#064E45] font-bold bg-white border border-[#EDE2D4] px-2 py-0.5 rounded-full">Min: ₹{offer.minPurchase}</span>}
                   </div>
-                  <p className="font-semibold text-gray-800 pt-1">{offer.offerText}</p>
-                  <p className="text-gray-600 leading-relaxed text-[11px] border-t border-slate-200/60 pt-1.5 mt-1.5">{offer.terms}</p>
+                  <p className="font-semibold text-[#171717] pt-1">{offer.offerText}</p>
+                  <p className="text-[#686868] leading-relaxed text-[11px] border-t border-[#EDE2D4] pt-1.5 mt-1.5">{offer.terms}</p>
                 </div>
               ))}
             </div>
 
             <button
               onClick={() => setIsBankOffersOpen(false)}
-              className="w-full bg-black hover:bg-gray-800 text-white font-bold py-3 rounded-xl text-xs uppercase transition-colors"
+              className="w-full bg-[#064E45] hover:bg-[#043B34] text-white font-bold py-3 rounded-full text-xs uppercase transition-colors"
             >
               Got It, Close
             </button>
@@ -907,14 +981,19 @@ const Product = () => {
     </div>
   ) : (
     // Product not found
-    <div className='border-t-2 pt-10 pb-16 text-center'>
+    <div className='border-t border-[#EDE2D4] pt-10 pb-16 text-center'>
+      <Seo
+        title="Product Not Found | Forever Fashion"
+        description="This product may no longer be available on Forever Fashion."
+        noindex
+      />
       <div className='py-20 space-y-4'>
         <p className='text-6xl'>😕</p>
-        <h2 className='text-xl font-bold text-gray-800'>Product Not Found</h2>
-        <p className='text-sm text-gray-500'>This product may no longer be available.</p>
+        <h1 className='text-xl font-editorial font-bold text-[#064E45]'>Product Not Found</h1>
+        <p className='text-sm text-[#686868]'>This product may no longer be available.</p>
         <button
           onClick={() => navigate('/collection')}
-          className='mt-4 px-6 py-2.5 bg-black text-white text-sm font-medium rounded-xl hover:bg-gray-800 transition-colors'
+          className='mt-4 px-7 py-2.5 bg-[#064E45] text-white text-sm font-medium rounded-full hover:bg-[#043B34] transition-colors'
         >
           Browse Collection
         </button>

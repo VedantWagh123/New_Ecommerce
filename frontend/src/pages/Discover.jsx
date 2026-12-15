@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useRef, useContext } from 'react';
+import { useState, useEffect, useRef, useContext } from 'react';
 import axios from 'axios';
 import { ShopContext } from '../context/ShopContext';
 import DiscoverVideoPlayer from '../components/DiscoverVideoPlayer';
+import Seo from '../components/Seo';
+import { buildBreadcrumbSchema, getSiteOrigin } from '../utils/seo';
 
 const Discover = () => {
     const [videos, setVideos] = useState([]);
@@ -84,11 +86,27 @@ const Discover = () => {
         };
     }, [videos, hasMore, loading]);
 
+    const seoNode = (
+        <Seo
+            title="Forever Studio — Shoppable Style Reels & Lookbooks | Forever Fashion"
+            description="Watch Forever Studio lookbook videos and shop curated outfits directly from interactive fashion reels."
+            canonicalPath="/discover"
+            structuredData={buildBreadcrumbSchema(
+                [
+                    { name: 'Home', path: '/' },
+                    { name: 'Forever Studio', path: '/discover' },
+                ],
+                getSiteOrigin()
+            )}
+        />
+    );
+
     if (videos.length === 0 && !loading) {
         return (
             <div className="flex flex-col items-center justify-center min-h-[60vh]">
+                {seoNode}
                 <div className="text-6xl mb-4">🎥</div>
-                <h2 className="text-2xl font-black text-gray-800">Studio is empty</h2>
+                <h1 className="text-2xl font-black text-gray-800">Studio is empty</h1>
                 <p className="text-gray-500 mt-2">No videos have been uploaded yet.</p>
             </div>
         );
@@ -96,6 +114,7 @@ const Discover = () => {
 
     return (
         <div className="fixed inset-0 top-[70px] flex justify-center z-40 overflow-hidden bg-gray-50">
+            {seoNode}
             
             {/* --- ADVANCED ANIMATED BACKGROUND --- */}
             <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">

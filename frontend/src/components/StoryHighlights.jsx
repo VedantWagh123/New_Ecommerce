@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext } from 'react';
 import axios from 'axios';
 import { ShopContext } from '../context/ShopContext';
 import { useNavigate } from 'react-router-dom';
@@ -93,28 +93,61 @@ const StoryHighlights = () => {
     if (stories.length === 0) return null;
 
     return (
-        <div className="w-full bg-white pt-5 pb-3 border-b border-gray-100 overflow-x-auto scrollbar-hide px-4 sm:px-8">
-            <div className="flex items-center gap-5 sm:gap-8 min-w-max mx-auto max-w-7xl">
-                {stories.map((story, index) => (
-                    <div 
-                        key={story._id} 
-                        onClick={() => handleStoryClick(index)}
-                        className="flex flex-col items-center gap-2.5 cursor-pointer group"
-                    >
-                        <div className="w-24 h-24 sm:w-[110px] sm:h-[110px] rounded-full p-[3px] bg-gradient-to-tr from-yellow-400 via-orange-500 to-pink-500 group-hover:scale-105 transition-transform duration-300 shadow-sm">
-                            <div className="w-full h-full rounded-full border-[2.5px] border-white overflow-hidden bg-gray-100">
-                                <img 
-                                    src={story.image} 
-                                    alt={story.title} 
-                                    className="w-full h-full object-cover"
-                                />
+        <div className="w-full max-w-[1060px] mx-auto bg-[#FFFDF9]/90 backdrop-blur-md rounded-2xl border border-[#EDE2D4] px-3 sm:px-5 py-2.5 shadow-[0_10px_28px_rgba(6,78,69,0.06)]">
+            <div className="flex items-center gap-4 sm:gap-5">
+                {/* Editorial Story Strip Badge (Desktop) */}
+                <div className="hidden md:flex flex-col justify-center pr-4 border-r border-[#EDE2D4] shrink-0">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#FF6845]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#FF6845] animate-pulse" />
+                        Lookbook
+                    </span>
+                    <span className="font-editorial text-sm font-semibold text-[#064E45] leading-snug mt-0.5">
+                        Style Stories
+                    </span>
+                </div>
+
+                {/* Compact Color-Coordinated Circular Stories */}
+                <div className="flex-1 flex items-center gap-3.5 sm:gap-5 overflow-x-auto scrollbar-hide py-0.5">
+                    {stories.map((story, index) => (
+                        <div 
+                            key={story._id} 
+                            onClick={() => handleStoryClick(index)}
+                            className="flex flex-col items-center gap-1.5 cursor-pointer group shrink-0"
+                        >
+                            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full p-[2.5px] bg-gradient-to-tr from-[#064E45] via-[#FF6845] to-[#F3B89A] group-hover:scale-105 group-hover:shadow-[0_4px_14px_rgba(255,104,69,0.26)] transition-all duration-300 shadow-2xs">
+                                <div className="w-full h-full rounded-full border-2 border-[#FFFDF9] overflow-hidden bg-[#F5EBDC]">
+                                    <img 
+                                        src={story.image} 
+                                        alt={story.title} 
+                                        className="w-full h-full object-cover"
+                                    />
+                                </div>
                             </div>
+                            <span className="text-[10.5px] sm:text-[11px] font-semibold text-[#171717] group-hover:text-[#064E45] transition-colors max-w-[64px] sm:max-w-[76px] truncate text-center">
+                                {story.title}
+                            </span>
                         </div>
-                        <span className="text-[11px] sm:text-[13px] font-semibold text-gray-800 max-w-[80px] sm:max-w-[95px] truncate text-center">
-                            {story.title}
-                        </span>
+                    ))}
+                </div>
+
+                {/* Editorial Lookbook Inspiration CTA (Matches Reference Story Strip) */}
+                <button
+                    type="button"
+                    onClick={() => navigate('/discover')}
+                    className="hidden lg:flex items-center gap-3.5 pl-5 border-l border-[#EDE2D4] shrink-0 group cursor-pointer text-left"
+                >
+                    <div className="leading-tight">
+                        <p className="text-xs font-medium text-[#686868] group-hover:text-[#064E45] transition-colors">
+                            Get inspired with
+                        </p>
+                        <p className="text-xs font-semibold text-[#171717] group-hover:text-[#FF6845] transition-colors mt-0.5">
+                            our latest looks
+                        </p>
                     </div>
-                ))}
+                    <span className="w-8 h-8 rounded-full bg-[#FFF2EA] group-hover:bg-[#FF6845] text-[#FF6845] group-hover:text-white border border-[#FAD8C7] flex items-center justify-center transition-all duration-300 group-hover:translate-x-0.5 shrink-0">
+                        <ChevronRight className="w-4 h-4" />
+                    </span>
+                </button>
             </div>
 
             {/* Full Screen Story Modal */}
@@ -140,7 +173,7 @@ const StoryHighlights = () => {
                         <div className="absolute top-8 left-4 right-4 flex items-center justify-between z-50">
                             <div className="flex items-center gap-2">
                                 <div className="w-8 h-8 rounded-full overflow-hidden border border-white/50">
-                                    <img src={stories[activeStoryIndex].image} className="w-full h-full object-cover" alt="" />
+                                    <img src={stories[activeStoryIndex].image} className="w-full h-full object-cover" alt={stories[activeStoryIndex].title || 'Forever Fashion style story'} />
                                 </div>
                                 <span className="text-white text-xs font-bold drop-shadow-md">
                                     {stories[activeStoryIndex].title}

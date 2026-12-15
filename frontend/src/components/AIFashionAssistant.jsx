@@ -1,12 +1,101 @@
-import React, { useState, useRef, useEffect, useContext, useMemo } from 'react';
+import { useState, useRef, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import { ShopContext } from '../context/ShopContext';
 import { assets } from '../assets/assets';
 
+const QUICK_DISCOVER_CHIPS = [
+  'Suggest for women',
+  'Show all shirts',
+  'I want pants',
+  'Outfit under ₹3000',
+  'Ethnic wear',
+  'Sneakers & shoes'
+];
+
+// Client-side smart NLU backup when network or AI endpoint is temporarily unreachable
+const smartLocalCatalogMatch = (userText, catalog = []) => {
+  if (!Array.isArray(catalog) || catalog.length === 0) return [];
+  const lower = String(userText || '').toLowerCase();
+
+  let targetCategory = '';
+  if (/\b(women|woman|womens|ladies|lady|female|girls?|ladki|her|kurti|anarkali|palazzo|sports bra)\b/i.test(lower)) {
+    targetCategory = 'Women';
+  } else if (/\b(kids?|child|children|bacha|baby|teddy)\b/i.test(lower)) {
+    targetCategory = 'Kids';
+  } else if (/\b(men|man|mens|male|boys?|ladka|gents?|him)\b/i.test(lower)) {
+    targetCategory = 'Men';
+  }
+
+  const priceMatch = lower.match(/(?:under|below|less than|within|max|tak)\s*(?:rs\.?|rupees|₹)?\s*(\d+)/i);
+  const maxPrice = priceMatch ? Number(priceMatch[1]) : null;
+
+  const synonymPatterns = [
+    [/\b(pents?|pants?|trousers?|jeans?|jens|cargos?|joggers?|palazzo|bottomwear|lowers?)\b/i, /\b(pant|pants|trouser|trousers|jeans|cargo|jogger|palazzo|bottomwear)\b/i],
+    [/\b(t-?shirts?|tishrt|tees?)\b/i, /\b(t-shirt|tshirt|tee)\b/i],
+    [/\b(shirts?|shrt)\b/i, /\b(shirt|t-shirt|tshirt)\b/i],
+    [/\b(shoes?|sneakers?|footwear|joota)\b/i, /\b(shoe|shoes|sneaker|sneakers|running|footwear)\b/i],
+    [/\b(kurtis?|kurtas?|ethnic|anarkali|palazzo|traditional)\b/i, /\b(kurta|kurti|anarkali|palazzo|ethnic|dupatta)\b/i],
+    [/\b(jewellery|jewelry|necklace|neckpiece|earring|ring|bracelet|kundan)\b/i, /\b(necklace|neckpiece|earring|ring|bracelet|kundan|jewellery)\b/i],
+    [/\b(sunglasses?|shades|accessories)\b/i, /\b(sunglasses|lens|accessories)\b/i]
+  ];
+
+  let activeItemRegex = null;
+  for (const [trigger, matchRe] of synonymPatterns) {
+    if (trigger.test(lower)) {
+      activeItemRegex = matchRe;
+      break;
+    }
+  }
+
+  const normalizeCats = (c) => (Array.isArray(c) ? c : String(c || '').split(',')).map(x => String(x || '').trim().toLowerCase()).filter(Boolean);
+
+  return catalog
+    .filter((p) => {
+      if (targetCategory && !normalizeCats(p?.category).includes(targetCategory.toLowerCase())) return false;
+      if (maxPrice !== null && Number(p?.price) > maxPrice) return false;
+      if (activeItemRegex) {
+        const hay = `${p?.name || ''} ${p?.subCategory || ''} ${p?.description || ''}`;
+        return activeItemRegex.test(hay);
+      }
+      if (!targetCategory) {
+        const stop = new Set(['show', 'some', 'need', 'want', 'under', 'for', 'with', 'best', 'find', 'give', 'suggest', 'something', 'dekha', 'dikhao', 'mere', 'ko']);
+        const toks = lower.split(/\s+/).filter(t => t.length >= 2 && !stop.has(t));
+        const hay = `${p?.name || ''} ${normalizeCats(p?.category).join(' ')} ${p?.subCategory || ''} ${p?.description || ''}`.toLowerCase();
+        return toks.some(tok => hay.includes(tok));
+      }
+      return true;
+    })
+    .slice(0, 8);
+};
+
+// Resize & compress uploaded image cleanly off main payload to eliminate lag
+const resizeImageForVisualSearch = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Failed to read image'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image file'));
+      img.onload = () => {
+        const maxDim = 640;
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
 const AIFashionAssistant = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [inputQuery, setInputQuery] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [recentProductsContext, setRecentProductsContext] = useState([]);
@@ -16,7 +105,12 @@ const AIFashionAssistant = () => {
   const [isDragging, setIsDragging] = useState(false);
   const dragRef = useRef(null);
   const dragStartRef = useRef({ startX: 0, startY: 0, initialX: 0, initialY: 0 });
+  const rafDragRef = useRef(null);
 
+  const messagesContainerRef = useRef(null);
+  const isNearBottomRef = useRef(true);
+  const streamTimerRef = useRef(null);
+  const imageInputRef = useRef(null);
   const chatEndRef = useRef(null);
   const navigate = useNavigate();
 
@@ -28,23 +122,38 @@ const AIFashionAssistant = () => {
     {
       id: 1,
       sender: 'ai',
-      text: "Hello! 👋 I'm your Real-Time AI Fashion Stylist & Assistant. Ask me to search our catalog, check order status, compare products, or build an outfit under your budget!",
+      text: "Hello! 👋 I'm your Personal AI Fashion Stylist. Ask naturally in English or Hinglish (e.g., \"Suggest something for women\", \"Mere ko shirt dekha\", \"I want pants\"), or upload a photo to find matching items!",
       suggestedPrompts: [
-        "Show me black t-shirts",
-        "College outfit under ₹3000",
-        "Party outfit under ₹2500"
+        "Suggest something for women",
+        "Mere ko shirt dikhao",
+        "I want pants under ₹1500"
       ],
       recommendations: [],
       isOutfit: false
     }
   ]);
 
-  // Auto-scroll chat to bottom
+  // Smoothly scroll to bottom ONLY on new messages or open (never fights manual user scrolling during text ticks)
   useEffect(() => {
-    if (isOpen) {
-      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (isOpen && isNearBottomRef.current) {
+      chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }
-  }, [messages, isOpen, isTyping]);
+  }, [messages.length, isOpen, isTyping]);
+
+  // Cleanup active timers/RAFs on unmount
+  useEffect(() => {
+    return () => {
+      if (streamTimerRef.current) clearInterval(streamTimerRef.current);
+      if (rafDragRef.current) cancelAnimationFrame(rafDragRef.current);
+    };
+  }, []);
+
+  const handleMessagesScroll = () => {
+    const el = messagesContainerRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    isNearBottomRef.current = distanceFromBottom < 96;
+  };
 
   // Handle Drag Events for Chatbot Window
   const handleMouseDown = (e) => {
@@ -77,37 +186,30 @@ const AIFashionAssistant = () => {
   };
 
   useEffect(() => {
+    const updatePositionBounded = (dx, dy, margin = 10) => {
+      if (rafDragRef.current) cancelAnimationFrame(rafDragRef.current);
+      rafDragRef.current = requestAnimationFrame(() => {
+        const windowWidth = window.innerWidth;
+        const windowHeight = window.innerHeight;
+        const modalWidth = dragRef.current ? dragRef.current.offsetWidth : 410;
+        const modalHeight = dragRef.current ? dragRef.current.offsetHeight : 580;
+
+        const newX = Math.max(margin, Math.min(windowWidth - modalWidth - margin, dragStartRef.current.initialX + dx));
+        const newY = Math.max(margin, Math.min(windowHeight - modalHeight - margin, dragStartRef.current.initialY + dy));
+
+        setPosition({ x: newX, y: newY });
+      });
+    };
+
     const handleMouseMove = (e) => {
       if (!isDragging) return;
-      const dx = e.clientX - dragStartRef.current.startX;
-      const dy = e.clientY - dragStartRef.current.startY;
-
-      const windowWidth = window.innerWidth;
-      const windowHeight = window.innerHeight;
-      const modalWidth = dragRef.current ? dragRef.current.offsetWidth : 430;
-      const modalHeight = dragRef.current ? dragRef.current.offsetHeight : 620;
-
-      const newX = Math.max(10, Math.min(windowWidth - modalWidth - 10, dragStartRef.current.initialX + dx));
-      const newY = Math.max(10, Math.min(windowHeight - modalHeight - 10, dragStartRef.current.initialY + dy));
-
-      setPosition({ x: newX, y: newY });
+      updatePositionBounded(e.clientX - dragStartRef.current.startX, e.clientY - dragStartRef.current.startY, 10);
     };
 
     const handleTouchMove = (e) => {
       if (!isDragging || !e.touches[0]) return;
       const touch = e.touches[0];
-      const dx = touch.clientX - dragStartRef.current.startX;
-      const dy = touch.clientY - dragStartRef.current.startY;
-
-      const windowWidth = window.innerWidth;
-      const windowHeight = window.innerHeight;
-      const modalWidth = dragRef.current ? dragRef.current.offsetWidth : 320;
-      const modalHeight = dragRef.current ? dragRef.current.offsetHeight : 500;
-
-      const newX = Math.max(5, Math.min(windowWidth - modalWidth - 5, dragStartRef.current.initialX + dx));
-      const newY = Math.max(5, Math.min(windowHeight - modalHeight - 5, dragStartRef.current.initialY + dy));
-
-      setPosition({ x: newX, y: newY });
+      updatePositionBounded(touch.clientX - dragStartRef.current.startX, touch.clientY - dragStartRef.current.startY, 5);
     };
 
     const handleMouseUp = () => {
@@ -129,8 +231,8 @@ const AIFashionAssistant = () => {
     };
   }, [isDragging]);
 
-  // Call Ollama backend AI Chat API (`/api/ai/chat`)
-  const queryOllamaBackend = async (userText, history) => {
+  // Call Gemini-powered backend AI Chat API (`/api/ai/chat`)
+  const queryAIBackend = async (userText, history) => {
     try {
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
       const response = await axios.post(`${backendUrl}/api/ai/chat`, {
@@ -175,10 +277,26 @@ const AIFashionAssistant = () => {
       console.warn("Backend AI call notice:", err.message);
     }
 
+    // Smart local grounded fallback if backend AI network request fails
+    const offlineMatches = smartLocalCatalogMatch(userText, products);
+
+    if (offlineMatches.length > 0) {
+      setRecentProductsContext(offlineMatches);
+      return {
+        responseText: `Here are ${offlineMatches.length} matching pieces from our store catalogue:`,
+        recommendedItems: offlineMatches,
+        isOutfitResult: false,
+        isAiGeneratedConcept: false,
+        conceptData: null,
+        comparisonList: null
+      };
+    }
+
     // Grounded behavior: DO NOT fabricate mock products on backend disconnect!
     return {
-      responseText: "I'm unable to check the store catalogue right now. Please try again in a moment.",
+      responseText: "I couldn't find an exact match for that right now. Try asking for Women collection, Shirts, Pants/Jeans, or sneakers!",
       recommendedItems: [],
+      suggestedPrompts: ['Suggest something for women', 'Show all shirts', 'I want pants'],
       isOutfitResult: false,
       isAiGeneratedConcept: false,
       conceptData: null,
@@ -186,11 +304,13 @@ const AIFashionAssistant = () => {
     };
   };
 
-  // Typewriter streaming effect
-  const streamMessageText = (msgId, fullText, delayMs = 12) => {
+  // Smooth non-blocking typewriter streaming effect
+  const streamMessageText = (msgId, fullText, delayMs = 14) => {
+    if (streamTimerRef.current) clearInterval(streamTimerRef.current);
     let currentLength = 0;
-    const interval = setInterval(() => {
-      currentLength += 3;
+    const stepSize = fullText.length > 160 ? 6 : 4;
+    streamTimerRef.current = setInterval(() => {
+      currentLength += stepSize;
       const partialText = fullText.slice(0, currentLength);
 
       setMessages(prev =>
@@ -198,12 +318,64 @@ const AIFashionAssistant = () => {
       );
 
       if (currentLength >= fullText.length) {
-        clearInterval(interval);
+        clearInterval(streamTimerRef.current);
+        streamTimerRef.current = null;
         setMessages(prev =>
           prev.map(m => (m.id === msgId ? { ...m, text: fullText } : m))
         );
       }
     }, delayMs);
+  };
+
+  // Image visual-match upload handler inside chat
+  const handleImageMatchUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (e.target) e.target.value = '';
+    if (!file) return;
+
+    try {
+      const optimizedBase64 = await resizeImageForVisualSearch(file);
+      const userMsgId = Date.now();
+      isNearBottomRef.current = true;
+      setMessages(prev => [
+        ...prev,
+        {
+          id: userMsgId,
+          sender: 'user',
+          text: 'Find matching outfits for this photo:',
+          uploadedImage: optimizedBase64
+        }
+      ]);
+      setIsTyping(true);
+
+      const res = await axios.post(`${backendUrl}/api/ai/visual-search`, { image: optimizedBase64 });
+      setIsTyping(false);
+
+      const aiMsgId = Date.now() + 1;
+      const matched = res.data?.products || [];
+      if (matched.length > 0) setRecentProductsContext(matched);
+
+      const reply = res.data?.isFashionItem === false
+        ? (res.data.description || 'That image does not look like a fashion item. Try uploading clothing, footwear, or accessories!')
+        : matched.length > 0
+          ? `${res.data.description || `Found ${matched.length} visually matching products from our store:`}`
+          : (res.data?.message || 'No exact visual match found in store right now. Try another angle or type what you are looking for!');
+
+      setMessages(prev => [
+        ...prev,
+        {
+          id: aiMsgId,
+          sender: 'ai',
+          text: '',
+          recommendations: matched,
+          suggestedPrompts: ['Suggest something for women', 'Show all shirts', 'I want pants']
+        }
+      ]);
+      streamMessageText(aiMsgId, reply);
+    } catch (err) {
+      setIsTyping(false);
+      toast.error(err?.message || 'Unable to analyze this image right now');
+    }
   };
 
   // Main Handle Send Message
@@ -212,6 +384,7 @@ const AIFashionAssistant = () => {
 
     const userText = promptText.trim();
     setInputQuery('');
+    isNearBottomRef.current = true;
 
     // Append User Message
     const userMsgId = Date.now();
@@ -219,7 +392,7 @@ const AIFashionAssistant = () => {
     setMessages(currentMessages);
     setIsTyping(true);
 
-    const result = await queryOllamaBackend(userText, currentMessages);
+    const result = await queryAIBackend(userText, currentMessages);
     setIsTyping(false);
 
     const aiMsgId = Date.now() + 1;
@@ -253,12 +426,10 @@ const AIFashionAssistant = () => {
   // Add Complete Outfit to Cart
   const handleAddOutfitToCart = (outfitItems) => {
     if (!outfitItems || outfitItems.length === 0) return;
-    let addedCount = 0;
     outfitItems.forEach(item => {
       if (item && item._id) {
         const availableSize = (item.sizes && item.sizes.length > 0) ? item.sizes[0] : 'M';
         addToCart(item._id, availableSize);
-        addedCount++;
       }
     });
     if (token) {
@@ -269,31 +440,37 @@ const AIFashionAssistant = () => {
 
   return (
     <>
-      {/* Floating Chatbot Light Button with Bouncing Ball Animation (Bottom Right) */}
+      {/* Floating Luxury AI Concierge Logo Button (Bottom Right — Espresso & Sunset Coral Emblem) */}
       <div className="fixed bottom-5 right-5 z-50">
         {!isOpen && (
           <button
             onClick={() => setIsOpen(true)}
-            aria-label="Open AI Fashion Assistant"
-            className="animate-bounce flex items-center justify-center bg-white hover:bg-gray-50 text-gray-900 w-12 h-12 sm:w-14 sm:h-14 rounded-full shadow-2xl border border-gray-200 transition-all duration-300 active:scale-90 group cursor-pointer"
+            aria-label="Open AI Fashion Stylist"
+            className="relative flex items-center gap-2.5 bg-[#1C1917] hover:bg-[#292524] text-white pl-2 pr-3.5 py-2 sm:p-2 sm:w-14 sm:h-14 sm:justify-center rounded-full shadow-[0_14px_34px_rgba(28,25,23,0.32)] border-2 border-[#FFFDF9] ring-4 ring-[#FF6845]/20 hover:ring-[#FF6845]/35 hover:-translate-y-0.5 transition-all duration-300 active:scale-95 group cursor-pointer"
           >
-            {/* Robot Face SVG Icon */}
-            <svg
-              className="w-6 h-6 text-gray-800 group-hover:scale-110 transition-transform duration-300"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M12 2v3M9 3h6" />
-              <rect x="4" y="6" width="16" height="12" rx="4" />
-              <circle cx="9" cy="11" r="1.25" fill="currentColor" />
-              <circle cx="15" cy="11" r="1.25" fill="currentColor" />
-              <path d="M9.5 15c.83.67 2.17.67 3 0" />
-              <path d="M2 12h2M20 12h2" />
-            </svg>
+            {/* Bespoke Concierge Sparkle + Fashion Hanger Emblem */}
+            <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-tr from-[#E85432] via-[#FF6845] to-[#FF9475] flex items-center justify-center shrink-0 shadow-inner">
+              <svg
+                className="w-5 h-5 text-white group-hover:scale-110 transition-transform duration-300"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                {/* Minimalist Hanger Hook + Sparkle Accent */}
+                <path d="M12 6.5a2 2 0 1 0-2-2c0 .6.4 1.2 1 1.6L12 7v1.2" />
+                <path d="M12 8.2 4.5 13.4c-1.1.7-.6 2.3.7 2.3h13.6c1.3 0 1.8-1.6.7-2.3L12 8.2Z" />
+                {/* 4-point Couture Sparkle */}
+                <path d="M18.5 3.5 19 5l1.5.5-1.5.5-.5 1.5L18 6l-1.5-.5L18 5l.5-1.5Z" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <span className="sm:hidden text-xs font-semibold tracking-wide pr-0.5">AI Stylist</span>
+            {/* Subtle Online Dot */}
+            <span className="hidden sm:flex absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-white border-2 border-[#1C1917] items-center justify-center shadow-xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FF6845] animate-ping" />
+            </span>
           </button>
         )}
       </div>
@@ -301,12 +478,12 @@ const AIFashionAssistant = () => {
       {/* Mobile Overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/20 backdrop-blur-2xs z-40 sm:hidden transition-opacity duration-300"
+          className="fixed inset-0 bg-black/25 backdrop-blur-2xs z-40 sm:hidden transition-opacity duration-300"
           onClick={() => setIsOpen(false)}
         />
       )}
 
-      {/* Main Light Theme Chat Panel (Fully Responsive & Draggable) */}
+      {/* Main Concierge Chat Panel (Espresso Slate & Warm Alabaster Pearl Signature Theme) */}
       {isOpen && (
         <div
           ref={dragRef}
@@ -323,21 +500,23 @@ const AIFashionAssistant = () => {
               : undefined
           }
           className={`fixed ${
-            position ? '' : 'inset-x-2 bottom-2 top-14 sm:top-auto sm:bottom-20 sm:right-6 sm:left-auto'
-          } w-auto max-w-[calc(100vw-16px)] sm:w-[440px] h-auto sm:h-[630px] max-h-[88vh] bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden z-50 animate-ai-slide-up sm:resize sm:min-w-[300px] min-h-[400px] ${
-            isDragging ? 'shadow-inner opacity-95 scale-[0.99] transition-none' : ''
+            position ? '' : 'inset-x-2 bottom-2 top-16 sm:top-auto sm:bottom-20 sm:right-6 sm:left-auto'
+          } w-auto max-w-[calc(100vw-16px)] ${
+            isExpanded ? 'sm:w-[540px] md:w-[620px] sm:h-[670px]' : 'sm:w-[410px] sm:h-[580px]'
+          } h-auto max-h-[86vh] bg-[#FAF8F5] rounded-2xl shadow-[0_24px_60px_rgba(28,25,23,0.22)] border border-[#E5DDD3] flex flex-col overflow-hidden z-50 animate-ai-slide-up min-h-[380px] ${
+            isDragging ? 'shadow-inner opacity-95 scale-[0.99] transition-none' : 'transition-[width,height] duration-300 ease-out'
           }`}
         >
-          {/* Light Header (Drag Handle) */}
+          {/* Sleek Deep Espresso Header (Distinct Signature Concierge Theme) */}
           <div
             onMouseDown={handleMouseDown}
             onTouchStart={handleTouchStart}
             title="Click & Drag to move chatbot anywhere on screen"
-            className="bg-white text-gray-900 p-3 sm:p-4 flex items-center justify-between border-b border-gray-200 shadow-2xs cursor-grab active:cursor-grabbing select-none shrink-0"
+            className="bg-gradient-to-r from-[#1C1917] via-[#27221E] to-[#342C26] text-white p-3 sm:p-3.5 flex items-center justify-between border-b border-white/10 shadow-sm cursor-grab active:cursor-grabbing select-none shrink-0"
           >
-            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               {/* Drag Grip Indicator */}
-              <div className="flex flex-col gap-0.5 text-gray-300 hover:text-gray-500 transition-colors pr-0.5 shrink-0 cursor-grab">
+              <div className="flex flex-col gap-0.5 text-white/35 hover:text-white/80 transition-colors pr-0.5 shrink-0 cursor-grab">
                 <div className="flex gap-0.5">
                   <span className="w-1 h-1 rounded-full bg-current"></span>
                   <span className="w-1 h-1 rounded-full bg-current"></span>
@@ -352,28 +531,28 @@ const AIFashionAssistant = () => {
                 </div>
               </div>
 
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-800 border border-gray-200 shrink-0">
+              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#E85432] via-[#FF6845] to-[#FF9475] flex items-center justify-center text-white border border-white/25 shadow-sm shrink-0">
                 <svg
-                  className="w-4 h-4 text-gray-800"
+                  className="w-4 h-4 text-white"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 >
-                  <path d="M12 2v3M9 3h6" />
-                  <rect x="4" y="6" width="16" height="12" rx="4" />
-                  <circle cx="9" cy="11" r="1.25" fill="currentColor" />
-                  <circle cx="15" cy="11" r="1.25" fill="currentColor" />
-                  <path d="M9.5 15c.83.67 2.17.67 3 0" />
-                  <path d="M2 12h2M20 12h2" />
+                  <path d="M12 6.5a2 2 0 1 0-2-2c0 .6.4 1.2 1 1.6L12 7v1.2" />
+                  <path d="M12 8.2 4.5 13.4c-1.1.7-.6 2.3.7 2.3h13.6c1.3 0 1.8-1.6.7-2.3L12 8.2Z" />
+                  <path d="M18.5 3.5 19 5l1.5.5-1.5.5-.5 1.5L18 6l-1.5-.5L18 5l.5-1.5Z" fill="currentColor" stroke="none" />
                 </svg>
               </div>
 
               <div className="min-w-0 truncate">
-                <h3 className="font-semibold text-xs sm:text-sm text-gray-900 tracking-wide flex items-center gap-1.5 truncate">
-                  AI Fashion Stylist
+                <h3 className="font-editorial font-semibold text-sm text-white tracking-wide flex items-center gap-1.5 truncate">
+                  Forever Concierge
+                  <span className="text-[9px] font-sans font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-[#FF6845]/20 text-[#FF9F87] border border-[#FF6845]/35">
+                    AI
+                  </span>
                   {position && (
                     <button
                       onClick={(e) => {
@@ -381,50 +560,81 @@ const AIFashionAssistant = () => {
                         setPosition(null);
                       }}
                       title="Reset to default position"
-                      className="text-[10px] text-gray-400 hover:text-gray-700 bg-gray-100 px-1.5 py-0.5 rounded transition-colors shrink-0"
+                      className="text-[10px] font-sans text-white/80 hover:text-white bg-white/10 hover:bg-white/20 px-1.5 py-0.5 rounded transition-colors shrink-0"
                     >
                       Reset
                     </button>
                   )}
                 </h3>
-                <p className="text-[10px] sm:text-[11px] text-gray-500 font-light flex items-center gap-1.5 mt-0.5 truncate">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-                  <span className="truncate">Live MongoDB Catalog Grounded</span>
+                <p className="text-[10px] text-white/70 font-light flex items-center gap-1.5 mt-0.5 truncate">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                  <span className="truncate">Personal Stylist &amp; Live Catalog</span>
                 </p>
               </div>
             </div>
 
-            {/* Close Button */}
-            <button
-              onClick={() => setIsOpen(false)}
-              className="w-7 h-7 flex items-center justify-center rounded-full text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer shrink-0 ml-1"
-              aria-label="Close Assistant"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
+            {/* Expand Toggle & Close Button */}
+            <div className="flex items-center gap-1.5 shrink-0 ml-1">
+              <button
+                type="button"
+                onClick={() => setIsExpanded(prev => !prev)}
+                className="hidden sm:flex w-7 h-7 items-center justify-center rounded-full text-white/80 hover:text-white bg-white/10 hover:bg-white/20 transition-colors cursor-pointer"
+                aria-label={isExpanded ? 'Restore compact chat window' : 'Expand chat window'}
+                title={isExpanded ? 'Compact view' : 'Expand view'}
+              >
+                {isExpanded ? (
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7" />
+                  </svg>
+                ) : (
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                  </svg>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="w-7 h-7 flex items-center justify-center rounded-full text-white/80 hover:text-white bg-white/10 hover:bg-white/20 transition-colors cursor-pointer"
+                aria-label="Close Assistant"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
           </div>
 
-          {/* Messages Stream (Overflow Container) */}
-          <div className="flex-1 p-3 sm:p-4 overflow-y-auto overflow-x-hidden space-y-3 bg-gray-50/70 text-xs sm:text-sm max-w-full">
+          {/* Messages Stream (Smooth Overscroll-Contained Alabaster Pearl Canvas) */}
+          <div
+            ref={messagesContainerRef}
+            onScroll={handleMessagesScroll}
+            className="flex-1 p-3 sm:p-3.5 overflow-y-auto overflow-x-hidden space-y-3 bg-[#FAF8F5] text-xs sm:text-sm max-w-full ai-chat-scroll"
+          >
             {messages.map((msg) => (
-              <div key={msg.id} className="space-y-2.5 max-w-full overflow-hidden">
+              <div key={msg.id} className="space-y-2 max-w-full overflow-hidden">
                 {/* Chat Bubble */}
                 <div className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'} max-w-full`}>
                   <div
-                    className={`max-w-[90%] sm:max-w-[85%] p-3 rounded-2xl shadow-2xs break-words overflow-hidden ${
+                    className={`max-w-[88%] sm:max-w-[84%] p-2.5 sm:p-3 rounded-2xl shadow-2xs break-words overflow-hidden ${
                       msg.sender === 'user'
-                        ? 'bg-gray-900 text-white rounded-br-xs'
-                        : 'bg-white border border-gray-200 text-gray-800 rounded-bl-xs'
+                        ? 'bg-[#1C1917] text-white rounded-br-xs'
+                        : 'bg-white border border-[#EAE3DA] text-[#171717] rounded-bl-xs'
                     }`}
                   >
                     {msg.sender === 'ai' && (
-                      <div className="flex items-center gap-1 mb-1 text-[11px] font-medium text-gray-500">
-                        <span>AI Fashion Stylist</span>
+                      <div className="flex items-center gap-1 mb-1 text-[10px] font-bold uppercase tracking-wider text-[#FF6845]">
+                        <span>✦ Stylist</span>
                       </div>
                     )}
                     <p className="leading-relaxed text-xs sm:text-sm whitespace-pre-line break-words">{msg.text}</p>
+                    {msg.uploadedImage && (
+                      <img
+                        src={msg.uploadedImage}
+                        alt="Uploaded style reference"
+                        className="mt-2 w-28 h-28 object-cover rounded-xl border border-white/20 shadow-xs"
+                      />
+                    )}
 
                     {/* Suggested Prompts */}
                     {msg.suggestedPrompts && msg.suggestedPrompts.length > 0 && (
@@ -437,9 +647,9 @@ const AIFashionAssistant = () => {
                             <button
                               key={idx}
                               onClick={() => handleSendPrompt(prompt)}
-                              className="text-xs bg-white hover:bg-gray-100 text-gray-700 hover:text-black border border-gray-200 rounded-full px-2.5 py-1 transition-all duration-200 text-left font-normal shadow-2xs active:scale-95 cursor-pointer max-w-full truncate"
+                              className="text-xs bg-white hover:bg-[#FFF2EC] text-[#171717] hover:text-[#FF6845] border border-[#F2DDD0] hover:border-[#FF6845]/45 rounded-full px-2.5 py-1 transition-all duration-200 text-left font-normal shadow-2xs active:scale-95 cursor-pointer max-w-full truncate"
                             >
-                              "{prompt}"
+                              &ldquo;{prompt}&rdquo;
                             </button>
                           ))}
                         </div>
@@ -503,126 +713,128 @@ const AIFashionAssistant = () => {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-1 gap-3 max-w-full">
+                    {/* Compact 2-Column (or 3-Column When Expanded) Responsive Product Grid */}
+                    <div className={`grid gap-2 max-w-full ${
+                      msg.recommendations.length === 1
+                        ? 'grid-cols-1 max-w-[235px]'
+                        : isExpanded
+                          ? 'grid-cols-2 sm:grid-cols-3'
+                          : 'grid-cols-2'
+                    }`}>
                       {msg.recommendations.map((item, idx) => {
-                        const outfitTypeBadges = ['👕 Topwear / Shirt', '👖 Bottomwear / Pants', '👟 Footwear / Shoes', '⌚ Accessories / Jewellery'];
+                        const outfitTypeBadges = ['👕 Topwear', '👖 Bottom', '👟 Footwear', '⌚ Accessory'];
                         const outfitBadge = msg.isOutfit && outfitTypeBadges[idx] ? outfitTypeBadges[idx] : null;
 
                         return (
                           <div
                             key={item._id || idx}
-                            className="bg-white border border-gray-200/80 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2.5 shadow-2xs hover:shadow-md hover:border-gray-300 transition-all duration-300 group max-w-full overflow-hidden"
+                            className="bg-white border border-[#EAE3DA] rounded-xl p-2 flex flex-col justify-between gap-1.5 shadow-2xs hover:shadow-md hover:border-[#FF6845]/50 transition-all duration-200 group max-w-full overflow-hidden"
                           >
-                            {/* Full Product Image Container */}
-                            <div className="w-full h-44 sm:h-52 bg-gray-50 rounded-xl overflow-hidden relative border border-gray-100/80 group cursor-pointer">
-                              <img
-                                src={Array.isArray(item.image) ? item.image[0] : (item.image || assets.hero_img)}
-                                alt={item.name}
-                                className="w-full h-full object-contain p-1.5 group-hover:scale-105 transition-transform duration-300"
-                                onClick={() => {
-                                  setIsOpen(false);
-                                  navigate(`/product/${item._id}`);
-                                }}
-                              />
-
-                              {/* Top-Left Category / Outfit Badge */}
-                              <div className="absolute top-2 left-2 flex items-center gap-1">
-                                {outfitBadge ? (
-                                  <span className="text-[10px] bg-amber-900/90 text-amber-50 backdrop-blur-md px-2 py-0.5 rounded-full font-bold uppercase tracking-wider shadow-xs">
-                                    {outfitBadge}
-                                  </span>
-                                ) : (
-                                  <span className="text-[10px] bg-gray-900/80 text-white backdrop-blur-md px-2 py-0.5 rounded-full font-bold uppercase tracking-wider shadow-xs truncate max-w-[120px]">
-                                    {item.subCategory || item.category || 'Apparel'}
-                                  </span>
-                                )}
-                              </div>
-
-                              {/* Top-Right Wishlist Button */}
-                              {toggleWishlist && item._id && (
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    toggleWishlist(item._id);
+                            {/* Clean Petite Product Image Container */}
+                            <div>
+                              <div className="w-full h-28 sm:h-32 bg-[#FAF8F5] rounded-lg overflow-hidden relative border border-[#F0EAE2] cursor-pointer">
+                                <img
+                                  src={Array.isArray(item.image) ? item.image[0] : (item.image || assets.hero_img)}
+                                  alt={item.name}
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="w-full h-full object-contain p-1.5 group-hover:scale-[1.06] transition-transform duration-300"
+                                  onClick={() => {
+                                    setIsOpen(false);
+                                    navigate(`/product/${item._id}`);
                                   }}
-                                  title="Wishlist"
-                                  className={`absolute top-2 right-2 p-1.5 rounded-full backdrop-blur-md border text-xs transition-all shadow-xs active:scale-90 cursor-pointer ${
-                                    isInWishlist && isInWishlist(item._id)
-                                      ? 'bg-rose-500/90 text-white border-rose-400'
-                                      : 'bg-white/80 text-gray-700 border-gray-200 hover:text-rose-600 hover:bg-white'
-                                  }`}
-                                >
-                                  ❤️
-                                </button>
-                              )}
+                                />
 
-                              {/* Bottom-Right Rating Tag */}
-                              {item.averageRating > 0 && (
-                                <div className="absolute bottom-2 right-2 bg-black/75 backdrop-blur-md text-amber-400 text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow-xs flex items-center gap-0.5">
-                                  ⭐ {item.averageRating}
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Managed Product Details Below Image */}
-                            <div className="space-y-1 min-w-0">
-                              <h4
-                                onClick={() => {
-                                  setIsOpen(false);
-                                  navigate(`/product/${item._id}`);
-                                }}
-                                className="text-xs sm:text-sm font-bold text-gray-900 truncate cursor-pointer hover:underline"
-                                title={item.name}
-                              >
-                                {item.name}
-                              </h4>
-
-                              <div className="flex items-center justify-between gap-1 flex-wrap">
-                                <div className="flex items-baseline gap-1.5">
-                                  <span className="text-sm font-black text-gray-900">
-                                    ₹{item.price}
-                                  </span>
-                                  {item.discount > 0 && (
-                                    <span className="text-[10px] bg-emerald-100 text-emerald-800 font-extrabold px-1.5 py-0.2 rounded-md">
-                                      {item.discount}% OFF
+                                {/* Top-Left Compact Badge */}
+                                <div className="absolute top-1.5 left-1.5">
+                                  {outfitBadge ? (
+                                    <span className="text-[8.5px] bg-[#1C1917]/90 text-white backdrop-blur-xs px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider">
+                                      {outfitBadge}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[8.5px] bg-[#1C1917]/85 text-white backdrop-blur-xs px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider truncate max-w-[80px] inline-block">
+                                      {item.subCategory || item.category || 'Fashion'}
                                     </span>
                                   )}
                                 </div>
 
-                                {(item.material || item.fabric || item.fit) && (
-                                  <span className="text-[10px] text-gray-500 font-medium truncate max-w-[120px]">
-                                    {item.fit ? `${item.fit} Fit` : (item.fabric || item.material)}
-                                  </span>
+                                {/* Top-Right Compact Wishlist Heart */}
+                                {toggleWishlist && item._id && (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      toggleWishlist(item._id);
+                                    }}
+                                    title="Wishlist"
+                                    className={`absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center backdrop-blur-xs border text-[10px] transition-all active:scale-90 cursor-pointer ${
+                                      isInWishlist && isInWishlist(item._id)
+                                        ? 'bg-[#FF6845] text-white border-[#FF6845]'
+                                        : 'bg-white/90 text-[#686868] border-[#EAE3DA] hover:text-[#FF6845]'
+                                    }`}
+                                  >
+                                    {isInWishlist && isInWishlist(item._id) ? '♥' : '♡'}
+                                  </button>
                                 )}
+
+                                {/* Bottom-Right Tiny Rating Badge */}
+                                {item.averageRating > 0 && (
+                                  <div className="absolute bottom-1.5 right-1.5 bg-[#1C1917]/80 text-amber-300 text-[9px] font-bold px-1.5 py-0.5 rounded-full flex items-center gap-0.5">
+                                    ★ {item.averageRating}
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Neat Compact Title & Price */}
+                              <div className="pt-1.5 space-y-0.5 min-w-0">
+                                <h4
+                                  onClick={() => {
+                                    setIsOpen(false);
+                                    navigate(`/product/${item._id}`);
+                                  }}
+                                  className="text-[11px] font-semibold text-[#171717] truncate cursor-pointer hover:text-[#FF6845] transition-colors"
+                                  title={item.name}
+                                >
+                                  {item.name}
+                                </h4>
+
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-xs font-extrabold text-[#1C1917]">
+                                    {currency || '₹'}{item.price}
+                                  </span>
+                                  {item.discount > 0 && (
+                                    <span className="text-[9px] bg-[#FFF1EB] text-[#FF6845] font-bold px-1.5 py-0.2 rounded-full">
+                                      -{item.discount}%
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-1.5 pt-1.5 border-t border-gray-100">
-                              <button
-                                onClick={() => addToCompare(item)}
-                                title="Add to Compare List"
-                                className="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 py-1.5 rounded-xl text-[11px] font-extrabold transition-all shadow-2xs flex items-center justify-center gap-1 active:scale-95 cursor-pointer truncate"
-                              >
-                                ⚖️ <span>Compare</span>
-                              </button>
-
+                            {/* Compact Action Pills */}
+                            <div className="flex items-center gap-1 pt-1 border-t border-[#F0EAE2]">
                               <button
                                 onClick={() => handleDirectAddToCart(item)}
                                 title="Add to Cart"
-                                className="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 py-1.5 rounded-xl text-[11px] font-extrabold transition-all shadow-2xs flex items-center justify-center gap-1 active:scale-95 cursor-pointer truncate"
+                                className="flex-1 bg-[#1C1917] hover:bg-[#FF6845] text-white py-1 rounded-full text-[10px] font-bold transition-colors flex items-center justify-center gap-1 active:scale-95 cursor-pointer truncate"
                               >
-                                🛒 <span>Add</span>
+                                + Cart
                               </button>
-
                               <button
                                 onClick={() => {
                                   setIsOpen(false);
                                   navigate(`/product/${item._id}`);
                                 }}
-                                title="View Product Details"
-                                className="w-full bg-slate-900 hover:bg-black text-white border border-slate-900 py-1.5 rounded-xl text-[11px] font-extrabold transition-all shadow-2xs flex items-center justify-center gap-1 active:scale-95 cursor-pointer truncate"
+                                title="View Product"
+                                className="px-2 bg-[#FAF8F5] hover:bg-[#FFF1EB] text-[#171717] hover:text-[#FF6845] border border-[#E5DDD3] py-1 rounded-full text-[10px] font-bold transition-colors active:scale-95 cursor-pointer shrink-0"
                               >
-                                ⚡ <span>View</span>
+                                View
+                              </button>
+                              <button
+                                onClick={() => addToCompare(item)}
+                                title="Compare"
+                                className="w-6 h-6 bg-[#FAF8F5] hover:bg-[#FFF1EB] text-[#686868] hover:text-[#FF6845] border border-[#E5DDD3] rounded-full text-[10px] flex items-center justify-center transition-colors active:scale-95 cursor-pointer shrink-0"
+                              >
+                                ⚖️
                               </button>
                             </div>
                           </div>
@@ -634,7 +846,7 @@ const AIFashionAssistant = () => {
                     {msg.isOutfit && (
                       <button
                         onClick={() => handleAddOutfitToCart(msg.recommendations)}
-                        className="w-full mt-2 py-3 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-extrabold transition-all shadow-md flex items-center justify-center gap-1.5 active:scale-98 cursor-pointer truncate"
+                        className="w-full mt-1.5 py-2.5 px-3 bg-gradient-to-r from-[#FF6845] to-[#E85432] hover:opacity-95 text-white rounded-full text-xs font-extrabold transition-all shadow-sm flex items-center justify-center gap-1.5 active:scale-98 cursor-pointer truncate"
                       >
                         <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z" />
@@ -649,12 +861,12 @@ const AIFashionAssistant = () => {
 
                 {/* PRICE & SPECS COMPARISON CARDS */}
                 {msg.comparisonList && msg.comparisonList.length > 0 && (
-                  <div className="bg-indigo-50/90 border border-indigo-200 rounded-2xl p-3 shadow-xs space-y-2.5 max-w-full overflow-hidden mt-2">
-                    <div className="flex items-center justify-between border-b border-indigo-200/70 pb-1.5 flex-wrap gap-1">
-                      <span className="text-[10px] bg-indigo-600 text-white px-2 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center gap-1">
+                  <div className="bg-[#FFF6F1] border border-[#FAD6C6] rounded-2xl p-3 shadow-xs space-y-2.5 max-w-full overflow-hidden mt-2">
+                    <div className="flex items-center justify-between border-b border-[#FAD6C6] pb-1.5 flex-wrap gap-1">
+                      <span className="text-[10px] bg-gradient-to-r from-[#FF6845] to-[#E85432] text-white px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center gap-1">
                         ⚖️ Live Price & Specs Comparison
                       </span>
-                      <span className="text-[10px] text-indigo-900 font-bold">
+                      <span className="text-[10px] text-[#E85432] font-bold">
                         {msg.comparisonList.length} Items Compared
                       </span>
                     </div>
@@ -665,8 +877,8 @@ const AIFashionAssistant = () => {
                           key={compItem.id || cIdx}
                           className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-all ${
                             compItem.isTarget
-                              ? 'bg-white border-indigo-400 ring-1 ring-indigo-300 shadow-2xs'
-                              : 'bg-white/90 border-gray-200 hover:border-indigo-300'
+                              ? 'bg-white border-[#064E45] ring-1 ring-[#064E45]/30 shadow-2xs'
+                              : 'bg-white/95 border-[#EDE2D4] hover:border-[#064E45]/40'
                           }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -678,7 +890,7 @@ const AIFashionAssistant = () => {
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1 flex-wrap">
                                 {compItem.isTarget && (
-                                  <span className="text-[9px] bg-indigo-100 text-indigo-900 font-bold px-1.5 py-0.5 rounded uppercase">
+                                  <span className="text-[9px] bg-[#FF6845]/15 text-[#FF6845] font-bold px-1.5 py-0.5 rounded uppercase">
                                     Selected
                                   </span>
                                 )}
@@ -716,7 +928,7 @@ const AIFashionAssistant = () => {
             {/* Typing Indicator */}
             {isTyping && (
               <div className="flex justify-start">
-                <div className="bg-white border border-gray-200 px-3 py-2 rounded-2xl rounded-bl-xs shadow-2xs flex items-center gap-1.5">
+                <div className="bg-white border border-[#EDE2D4] px-3 py-2 rounded-2xl rounded-bl-xs shadow-2xs flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce"></span>
                   <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce [animation-delay:0.2s]"></span>
                   <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce [animation-delay:0.4s]"></span>
@@ -727,21 +939,58 @@ const AIFashionAssistant = () => {
             <div ref={chatEndRef} />
           </div>
 
-          {/* Light Theme Footer Input Bar */}
-          <div className="p-2.5 sm:p-3 bg-white border-t border-gray-200 shrink-0">
+          {/* Smooth Scrollable Quick Chips + Concierge Footer Input Bar */}
+          <div className="px-2.5 sm:px-3 pt-2 pb-2.5 sm:pb-3 bg-white border-t border-[#EAE3DA] shrink-0">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 scroll-smooth">
+              {QUICK_DISCOVER_CHIPS.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => handleSendPrompt(chip)}
+                  className="shrink-0 text-[10.5px] font-medium px-2.5 py-1 rounded-full bg-[#FAF8F5] hover:bg-[#FFF1EB] text-[#4A433D] hover:text-[#FF6845] border border-[#EAE3DA] hover:border-[#FF6845]/40 transition-colors cursor-pointer active:scale-95"
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 handleSendPrompt(inputQuery);
               }}
-              className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-xl px-2.5 py-1.5 focus-within:border-gray-600 focus-within:bg-white transition-colors max-w-full"
+              className="flex items-center gap-1.5 bg-[#FAF8F5] border border-[#E5DDD3] rounded-full px-2.5 sm:px-3 py-1.5 focus-within:border-[#FF6845] focus-within:bg-white transition-colors max-w-full"
             >
+              {/* Hidden Visual Search Image Input */}
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageMatchUpload}
+                className="hidden"
+                aria-label="Upload image for fashion visual match"
+              />
+
+              {/* Visual Match Camera Button */}
+              <button
+                type="button"
+                onClick={() => imageInputRef.current?.click()}
+                title="Upload clothing photo to find matching items"
+                aria-label="Upload photo for matching styles"
+                className="w-7 h-7 flex items-center justify-center rounded-full text-[#686868] hover:text-[#FF6845] hover:bg-[#FFF1EB] transition-colors shrink-0 cursor-pointer"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                  <circle cx="12" cy="13" r="3" strokeWidth="1.8" />
+                </svg>
+              </button>
+
               {/* Input Field */}
               <input
                 type="text"
                 value={inputQuery}
                 onChange={(e) => setInputQuery(e.target.value)}
-                placeholder="Ask 'Show me black t-shirts' or 'Party outfit under ₹3000'..."
+                placeholder="Ask 'Women styles', 'Show shirts', 'I want pants'..."
                 className="flex-1 bg-transparent text-xs outline-none text-gray-800 placeholder-gray-400 px-1 font-medium min-w-0"
               />
 
@@ -749,7 +998,7 @@ const AIFashionAssistant = () => {
               <button
                 type="submit"
                 disabled={!inputQuery.trim()}
-                className="w-7 h-7 flex items-center justify-center rounded-lg bg-gray-900 disabled:bg-gray-200 text-white transition-all hover:bg-black active:scale-95 cursor-pointer shrink-0"
+                className="w-7 h-7 flex items-center justify-center rounded-full bg-gradient-to-r from-[#FF6845] to-[#E85432] disabled:bg-[#EDE2D4] disabled:from-[#EDE2D4] disabled:to-[#EDE2D4] text-white transition-all hover:opacity-95 active:scale-95 cursor-pointer shrink-0 shadow-xs"
               >
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 12L3 21l18-9L3 3l3 9zm0 0h75" />

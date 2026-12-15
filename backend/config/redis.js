@@ -52,21 +52,21 @@ export const clearProductCache = async () => {
         // Clear list cache
         await redisClient.del('cache:products:list');
         
-        // Find and clear single product cache keys
-        // Note: In production, using SCAN is safer than KEYS, but for a small dataset KEYS is okay.
-        // We'll use SCAN to be safe and production-ready.
-        let cursor = 0;
-        do {
-            const result = await redisClient.scan(cursor, {
-                MATCH: 'cache:products:single:*',
-                COUNT: 100
-            });
-            cursor = result.cursor;
-            const keys = result.keys;
-            if (keys && keys.length > 0) {
-                await redisClient.del(keys);
-            }
-        } while (cursor !== 0);
+        // Clear product and sitemap caches
+        for (const pattern of ['cache:products:single:*', 'cache:seo:sitemap:*']) {
+            let cursor = 0;
+            do {
+                const result = await redisClient.scan(cursor, {
+                    MATCH: pattern,
+                    COUNT: 100
+                });
+                cursor = result.cursor;
+                const keys = result.keys;
+                if (keys && keys.length > 0) {
+                    await redisClient.del(keys);
+                }
+            } while (cursor !== 0);
+        }
         
         console.log('Product cache invalidated successfully.');
     } catch (error) {

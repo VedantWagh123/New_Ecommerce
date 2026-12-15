@@ -1,8 +1,9 @@
-import React, { useContext, useEffect, useState, useRef } from 'react'
+import { useContext, useEffect, useState, useRef } from 'react'
 import { ShopContext } from '../context/ShopContext';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import { Eye, EyeOff } from 'lucide-react';
+import Seo from '../components/Seo';
 
 const Login = () => {
 
@@ -193,14 +194,15 @@ const Login = () => {
 
   if (otpPending) {
     return (
-      <div className='flex flex-col items-center w-[90%] sm:max-w-[420px] m-auto mt-14 gap-4 text-gray-800 animate-fadeIn'>
-        <div className='inline-flex items-center gap-2 mb-2 mt-10'>
-            <p className='prata-regular text-3xl'>Verify Email</p>
-            <hr className='border-none h-[1.5px] w-8 bg-gray-800' />
+      <div className='flex flex-col items-center w-[90%] sm:max-w-[420px] m-auto mt-14 gap-4 text-[#171717] bg-[#FFFDF9] border border-[#EDE2D4] rounded-3xl p-8 shadow-sm animate-fadeIn'>
+        <Seo title="Verify Email | Forever Fashion" description="Verify your email address." noindex />
+        <div className='inline-flex items-center gap-2 mb-2 mt-2'>
+            <h1 className='font-editorial text-3xl text-[#064E45]'>Verify Email</h1>
+            <hr className='border-none h-[2px] w-10 bg-[#FF6845] rounded-full' />
         </div>
-        <div className='text-center text-sm text-gray-600 mb-4'>
+        <div className='text-center text-sm text-[#686868] mb-4'>
           <p>We sent a 6-digit verification code to</p>
-          <p className='font-medium text-gray-900 mt-1'>{formatEmail(email)}</p>
+          <p className='font-medium text-[#171717] mt-1'>{formatEmail(email)}</p>
         </div>
 
         <form onSubmit={onVerifyOtp} className='w-full flex flex-col items-center gap-6'>
@@ -215,13 +217,13 @@ const Login = () => {
                 value={digit}
                 onChange={(e) => handleOtpChange(e, index)}
                 onKeyDown={(e) => handleOtpKeyDown(e, index)}
-                className='w-12 h-14 text-center text-xl font-semibold border border-gray-300 rounded-md focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all'
+                className='w-12 h-14 text-center text-xl font-semibold border border-[#DFD1C0] bg-white rounded-xl focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/15 outline-none transition-all'
                 disabled={isLoading}
               />
             ))}
           </div>
 
-          <div className='text-sm text-gray-500'>
+          <div className='text-sm text-[#686868]'>
             {timer > 0 ? (
               <p>OTP expires in 00:{timer < 10 ? `0${timer}` : timer}</p>
             ) : (
@@ -232,8 +234,8 @@ const Login = () => {
           <button 
             type="submit" 
             disabled={isLoading || otp.join('').length !== 6}
-            className={`w-full text-white font-light px-8 py-3 rounded-sm transition-all ${
-              (isLoading || otp.join('').length !== 6) ? 'bg-gray-400 cursor-not-allowed' : 'bg-black hover:bg-gray-800'
+            className={`w-full font-semibold px-8 py-3 rounded-full transition-all ${
+              (isLoading || otp.join('').length !== 6) ? 'bg-[#EDE2D4] text-[#8C847A] cursor-not-allowed' : 'bg-[#064E45] hover:bg-[#043B34] text-white'
             }`}
           >
             {isLoading ? 'Verifying...' : 'Verify OTP'}
@@ -241,44 +243,49 @@ const Login = () => {
         </form>
 
         <div className='mt-4 text-sm'>
-          <p className='text-gray-500 inline mr-2'>Didn't receive the code?</p>
+          <p className='text-[#686868] inline mr-2'>Didn't receive the code?</p>
           <button 
             type="button"
             onClick={onResendOtp} 
             disabled={timer > 0 || isLoading}
-            className={`font-medium ${timer > 0 || isLoading ? 'text-gray-400 cursor-not-allowed' : 'text-indigo-600 hover:text-indigo-800 cursor-pointer transition-colors'}`}
+            className={`font-medium ${timer > 0 || isLoading ? 'text-[#8C847A] cursor-not-allowed' : 'text-[#FF6845] hover:text-[#E85432] cursor-pointer transition-colors'}`}
           >
             {timer > 0 ? `Resend in ${timer}s` : 'Resend OTP'}
           </button>
         </div>
-        <button onClick={() => { setOtpPending(false); setOtp(['', '', '', '', '', '']); setTimer(0); }} className='mt-2 text-xs text-gray-500 hover:text-gray-800 transition-colors underline'>Back to Login</button>
+        <button onClick={() => { setOtpPending(false); setOtp(['', '', '', '', '', '']); setTimer(0); }} className='mt-2 text-xs text-[#686868] hover:text-[#064E45] transition-colors underline'>Back to Login</button>
       </div>
     );
   }
 
   return (
-    <form onSubmit={onSubmitHandler} className='flex flex-col items-center w-[90%] sm:max-w-96 m-auto mt-14 gap-4 text-gray-800 animate-fadeIn'>
-        <div className='inline-flex items-center gap-2 mb-2 mt-10'>
-            <p className='prata-regular text-3xl'>{currentState}</p>
-            <hr className='border-none h-[1.5px] w-8 bg-gray-800' />
+    <form onSubmit={onSubmitHandler} className='flex flex-col items-center w-[90%] sm:max-w-[420px] m-auto mt-14 gap-4 text-[#171717] bg-[#FFFDF9] border border-[#EDE2D4] rounded-3xl p-8 shadow-sm animate-fadeIn'>
+        <Seo
+          title={`${currentState} | Forever Fashion`}
+          description="Sign in or create your Forever Fashion account."
+          noindex
+        />
+        <div className='inline-flex items-center gap-2 mb-2 mt-2'>
+            <h1 className='font-editorial text-3xl text-[#064E45]'>{currentState}</h1>
+            <hr className='border-none h-[2px] w-10 bg-[#FF6845] rounded-full' />
         </div>
-        {currentState === 'Login' ? '' : <input onChange={(e)=>setName(e.target.value)} value={name} type="text" className='w-full px-3 py-2 border border-gray-800 outline-none focus:border-indigo-500 transition-colors' placeholder='Name' required/>}
-        <input onChange={(e)=>setEmail(e.target.value)} value={email} type="email" className='w-full px-3 py-2 border border-gray-800 outline-none focus:border-indigo-500 transition-colors' placeholder='Email' required/>
+        {currentState === 'Login' ? '' : <input onChange={(e)=>setName(e.target.value)} value={name} type="text" className='w-full px-4 py-2.5 border border-[#DFD1C0] bg-white rounded-xl outline-none focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/10 transition-colors' placeholder='Name' required/>}
+        <input onChange={(e)=>setEmail(e.target.value)} value={email} type="email" className='w-full px-4 py-2.5 border border-[#DFD1C0] bg-white rounded-xl outline-none focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/10 transition-colors' placeholder='Email' required/>
         <div className="relative w-full">
-            <input onChange={(e)=>setPasword(e.target.value)} value={password} type={showPassword ? "text" : "password"} className='w-full px-3 py-2 border border-gray-800 outline-none focus:border-indigo-500 transition-colors pr-10' placeholder='Password' required/>
-            <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-500 hover:text-gray-700">
+            <input onChange={(e)=>setPasword(e.target.value)} value={password} type={showPassword ? "text" : "password"} className='w-full px-4 py-2.5 border border-[#DFD1C0] bg-white rounded-xl outline-none focus:border-[#064E45] focus:ring-2 focus:ring-[#064E45]/10 transition-colors pr-10' placeholder='Password' required/>
+            <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#686868] hover:text-[#064E45]">
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
         </div>
-        <div className='w-full flex justify-between text-sm mt-[-8px]'>
-            <p onClick={() => navigate('/forgot-password')} className='cursor-pointer hover:text-indigo-600 transition-colors'>Forgot your password?</p>
+        <div className='w-full flex justify-between text-sm mt-[-4px] text-[#686868]'>
+            <p onClick={() => navigate('/forgot-password')} className='cursor-pointer hover:text-[#FF6845] transition-colors'>Forgot your password?</p>
             {
               currentState === 'Login' 
-              ? <p onClick={()=>setCurrentState('Sign Up')} className=' cursor-pointer hover:text-indigo-600 transition-colors'>Create account</p>
-              : <p onClick={()=>setCurrentState('Login')} className=' cursor-pointer hover:text-indigo-600 transition-colors'>Login Here</p>
+              ? <p onClick={()=>setCurrentState('Sign Up')} className='cursor-pointer text-[#064E45] font-medium hover:text-[#FF6845] transition-colors'>Create account</p>
+              : <p onClick={()=>setCurrentState('Login')} className='cursor-pointer text-[#064E45] font-medium hover:text-[#FF6845] transition-colors'>Login Here</p>
             }
         </div>
-        <button disabled={isLoading} className={`w-full text-white font-light px-8 py-2 mt-4 transition-colors ${isLoading ? 'bg-gray-400 cursor-not-allowed' : 'bg-black hover:bg-gray-800'}`}>
+        <button disabled={isLoading} className={`w-full font-semibold px-8 py-3 mt-4 rounded-full transition-colors shadow-sm ${isLoading ? 'bg-[#EDE2D4] text-[#8C847A] cursor-not-allowed' : 'bg-[#064E45] hover:bg-[#043B34] text-white'}`}>
           {isLoading ? (currentState === 'Login' ? 'Verifying...' : 'Signing Up...') : (currentState === 'Login' ? 'Sign In' : 'Sign Up')}
         </button>
     </form>

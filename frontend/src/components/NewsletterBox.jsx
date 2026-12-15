@@ -46,14 +46,14 @@ const NewsletterBox = () => {
     }
 
   return (
-    <div className='text-center'>
-      <p className='text-2xl font-medium text-gray-800'>Get 20% Off Your First Order</p>
-      <p className='text-gray-500 mt-3 max-w-lg mx-auto'>
+    <div className='text-center bg-[#FFFDF9] border border-[#EDE2D4] rounded-2xl sm:rounded-3xl py-7 sm:py-9 px-4 sm:px-8 my-6 sm:my-8 shadow-[0_6px_22px_rgba(23,23,23,0.03)]'>
+      <p className='text-xl sm:text-2xl font-editorial font-semibold text-[#064E45]'>Get 20% Off Your First Order</p>
+      <p className='text-[#686868] mt-2 max-w-md mx-auto text-xs sm:text-sm'>
         Subscribe to get your exclusive discount code, new arrivals and special offers.
       </p>
       
       {!isSubscribed && (
-        <p className='text-xs text-rose-500 font-semibold mt-1 tracking-wide uppercase'>
+        <p className='text-xs text-[#FF6845] font-semibold mt-1.5 tracking-wide uppercase'>
           *Valid for ONE order only.
         </p>
       )}
@@ -68,9 +68,9 @@ const NewsletterBox = () => {
             </p>
           </div>
       ) : (
-          <form onSubmit={onSubmitHandler} className='w-full sm:w-1/2 flex flex-col sm:flex-row items-center gap-0 sm:gap-3 mx-auto mt-6 border pl-0 sm:pl-3 rounded-md overflow-hidden sm:border-gray-300 border-transparent shadow-sm sm:shadow-none'>
+          <form onSubmit={onSubmitHandler} className='w-full sm:w-2/3 lg:w-1/2 flex flex-col sm:flex-row items-center gap-0 sm:gap-3 mx-auto mt-6 border pl-0 sm:pl-4 rounded-full overflow-hidden sm:border-[#DFD1C0] border-transparent bg-white shadow-2xs'>
             <input 
-                className='w-full sm:flex-1 outline-none px-4 py-4 sm:py-0 border border-gray-300 sm:border-none rounded-md sm:rounded-none focus:ring-2 sm:focus:ring-0 focus:ring-black' 
+                className='w-full sm:flex-1 outline-none px-5 py-4 sm:py-0 border border-[#DFD1C0] sm:border-none rounded-full sm:rounded-none bg-white text-[#171717] placeholder:text-[#8C847A] focus:ring-2 sm:focus:ring-0 focus:ring-[#064E45]' 
                 type="email" 
                 placeholder='Enter your email address' 
                 required
@@ -81,7 +81,7 @@ const NewsletterBox = () => {
             <button 
                 type='submit' 
                 disabled={loading}
-                className='bg-black text-white text-xs px-10 py-4 font-medium tracking-wide hover:bg-gray-800 transition-colors mt-3 sm:mt-0 w-full sm:w-auto rounded-md sm:rounded-none disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center'
+                className='bg-[#064E45] text-white text-xs px-10 py-4 font-semibold tracking-wider uppercase hover:bg-[#043B34] transition-colors mt-3 sm:mt-0 w-full sm:w-auto rounded-full sm:rounded-none disabled:bg-[#8C847A] disabled:cursor-not-allowed flex items-center justify-center'
             >
                 {loading ? (
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>

@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /cart
+Disallow: /wishlist
+Disallow: /orders
+Disallow: /place-order
+Disallow: /profile
+Disallow: /login
+Disallow: /verify
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /seller/register
+
+Sitemap: https://forever-backend-eykh.onrender.com/sitemap.xml
