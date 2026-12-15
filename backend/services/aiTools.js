@@ -31,13 +31,173 @@ export const resolveProductFromContext = (ref, recentProducts = []) => {
   return recentProducts[0];
 };
 
+// Safely normalize category field whether MongoDB stores a String or an Array (e.g. ['Women'] or 'Women')
+export const normalizeCategories = (categoryField) => {
+  if (Array.isArray(categoryField)) {
+    return categoryField.map(c => String(c || '').trim()).filter(Boolean);
+  }
+  if (typeof categoryField === 'string' && categoryField.trim()) {
+    return categoryField.split(',').map(c => c.trim()).filter(Boolean);
+  }
+  return [];
+};
+
+const QUERY_STOP_WORDS = new Set([
+  'for', 'me', 'my', 'i', 'am', 'is', 'are', 'was', 'need', 'want', 'show', 'suggest',
+  'recommend', 'recommendation', 'recommendations', 'find', 'get', 'give', 'see', 'look',
+  'looking', 'something', 'anything', 'everything', 'some', 'any', 'all', 'available',
+  'option', 'options', 'piece', 'pieces', 'item', 'items', 'product', 'products',
+  'clothes', 'clothing', 'wear', 'wearing', 'collection', 'collections', 'style', 'styles',
+  'best', 'latest', 'new', 'trending', 'top', 'rated', 'nice', 'good', 'great', 'cool',
+  'aestic', 'aesthetic', 'aestid', 'with', 'the', 'and', 'or', 'in', 'on', 'to', 'of',
+  'under', 'below', 'less', 'than', 'within', 'budget', 'price', 'max', 'above',
+  'tak', 'se', 'kam', 'ke', 'ka', 'ki', 'ko', 'mein', 'me', 'andar', 'wala', 'wale', 'wali',
+  'dikhao', 'dikha', 'dekha', 'dekh', 'dikhaao', 'dekhna', 'bata', 'batao', 'chahiye',
+  'chaiye', 'please', 'pls', 'plz', 'can', 'you', 'could', 'would', 'it', 'hai', 'hain',
+  'mujhe', 'mere', 'mera', 'meri', 'hum', 'hame', 'bhai', 'bro', 'yaar', 'kuch', 'koi',
+  'acha', 'accha', 'achha', 'badhiya', 'badiya', 'mast', 'sab', 'de', 'do', 'dega', 'dijiye',
+  'rs', 'rupees', 'inr'
+]);
+
+const GENDER_TOKEN_MAP = {
+  women: 'Women', woman: 'Women', womens: 'Women', lady: 'Women', ladies: 'Women',
+  female: 'Women', girl: 'Women', girls: 'Women', ladki: 'Women', mahila: 'Women', her: 'Women',
+  men: 'Men', man: 'Men', mens: 'Men', male: 'Men', boy: 'Men', boys: 'Men',
+  ladka: 'Men', gent: 'Men', gents: 'Men', him: 'Men',
+  kids: 'Kids', kid: 'Kids', child: 'Kids', children: 'Kids', bacha: 'Kids', baccha: 'Kids'
+};
+
+// Semantic synonym & typo normalization map so Hinglish, typos, and broad terms always match store inventory
+const GARMENT_CONCEPT_GROUPS = [
+  {
+    triggers: ['pent', 'pents', 'pant', 'pants', 'trouser', 'trousers', 'patloon', 'chino', 'chinos', 'slack', 'slacks', 'lower', 'lowers', 'bottom', 'bottoms', 'bottomwear', 'pajama', 'pyjama', 'joggers', 'jogger', 'cargo', 'cargos'],
+    subCategories: ['Bottomwear'],
+    primaryWords: ['trouser', 'trousers', 'pant', 'pants', 'cargo', 'jeans', 'palazzo', 'jogger', 'joggers', 'chinos'],
+    secondaryWords: ['bottomwear', 'shorts'],
+    scoreBoost: 8
+  },
+  {
+    triggers: ['jean', 'jeans', 'jens', 'denim'],
+    subCategories: ['Bottomwear'],
+    primaryWords: ['jeans', 'denim'],
+    secondaryWords: ['cargo', 'trouser', 'bottomwear'],
+    scoreBoost: 9
+  },
+  {
+    triggers: ['short', 'shorts', 'knicker', 'halfpant'],
+    subCategories: ['Bottomwear'],
+    primaryWords: ['shorts', 'short'],
+    secondaryWords: ['bottomwear'],
+    scoreBoost: 9
+  },
+  {
+    triggers: ['shirt', 'shirts', 'shrt', 'shrit', 'kameez'],
+    subCategories: ['Topwear'],
+    primaryWords: ['shirt', 'shirts'],
+    secondaryWords: ['t-shirt', 'tshirt', 'top', 'kurta'],
+    excludeWords: ['sweatshirt'],
+    scoreBoost: 10
+  },
+  {
+    triggers: ['tshirt', 't-shirt', 'tshirts', 't-shirts', 'tishrt', 'tee', 'tees', 'polo'],
+    subCategories: ['Topwear'],
+    primaryWords: ['t-shirt', 'tshirt', 'tee', 'polo'],
+    secondaryWords: ['shirt', 'sweatshirt', 'top'],
+    scoreBoost: 10
+  },
+  {
+    triggers: ['sweatshirt', 'hoodie', 'hoodies', 'huddie', 'jacket', 'jackets', 'jaket', 'shrug', 'sweater', 'coat', 'winter', 'winterwear'],
+    subCategories: ['Winterwear', 'Topwear'],
+    primaryWords: ['sweatshirt', 'hoodie', 'jacket', 'shrug', 'sweater', 'winterwear'],
+    secondaryWords: ['zip-up', 'denim'],
+    scoreBoost: 9
+  },
+  {
+    triggers: ['kurta', 'kurti', 'kurtis', 'kurtas', 'kurthi', 'anarkali', 'palazzo', 'dupatta', 'ethnic', 'traditional', 'salwar', 'suit', 'lehenga', 'festive', 'shaadi', 'wedding'],
+    subCategories: ['Ethnic Wear'],
+    primaryWords: ['kurta', 'kurti', 'anarkali', 'palazzo', 'dupatta', 'ethnic', 'bridal'],
+    secondaryWords: ['skirt', 'cape', 'set'],
+    scoreBoost: 9
+  },
+  {
+    triggers: ['dress', 'dresses', 'skirt', 'skirts', 'gown', 'frock', 'onepiece', 'croptop'],
+    subCategories: ['Ethnic Wear', 'Topwear'],
+    primaryWords: ['skirt', 'dress', 'anarkali', 'crop top', 'cape'],
+    secondaryWords: ['kurti', 'shrug'],
+    scoreBoost: 8
+  },
+  {
+    triggers: ['shoe', 'shoes', 'shoo', 'sneaker', 'sneakers', 'sniker', 'trainer', 'trainers', 'running', 'footwear', 'joota', 'joote', 'juta', 'kicks', 'boot', 'boots'],
+    subCategories: ['Footwear'],
+    primaryWords: ['sneaker', 'sneakers', 'shoe', 'shoes', 'running', 'outsole', 'footwear'],
+    secondaryWords: ['converse', 'eaton'],
+    scoreBoost: 10
+  },
+  {
+    triggers: ['jewellery', 'jewelry', 'jewel', 'necklace', 'neckpiece', 'earring', 'earrings', 'ring', 'bracelet', 'kundan', 'pearl', 'pearls', 'diamond', 'bridal'],
+    subCategories: ['Jewellery'],
+    primaryWords: ['necklace', 'neckpiece', 'earring', 'ring', 'bracelet', 'kundan', 'pearl', 'jewellery'],
+    secondaryWords: ['gold', 'diamond'],
+    scoreBoost: 10
+  },
+  {
+    triggers: ['sunglass', 'sunglasses', 'shades', 'glasses', 'goggles', 'specs', 'accessory', 'accessories'],
+    subCategories: ['Accessories'],
+    primaryWords: ['sunglasses', 'lens', 'accessories'],
+    secondaryWords: ['jewellery'],
+    scoreBoost: 10
+  },
+  {
+    triggers: ['sport', 'sports', 'sportswear', 'gym', 'workout', 'fitness', 'yoga', 'bra', 'active', 'activewear'],
+    subCategories: ['Sportswear', 'Footwear'],
+    primaryWords: ['sports', 'sportswear', 'running', 'jogger', 'bra', 'active'],
+    secondaryWords: ['sneakers'],
+    scoreBoost: 9
+  }
+];
+
+const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const hasWholeWord = (text, word) => new RegExp(`\\b${escapeRegex(word)}\\b`, 'i').test(text);
+
+// Diversify browse results across subCategories so e.g. "Women" shows apparel + ethnic + accessories instead of only 1 subCategory
+const diversifyProducts = (list) => {
+  const apparelPriority = ['Topwear', 'Bottomwear', 'Winterwear', 'Ethnic Wear', 'Sportswear', 'Footwear', 'Accessories', 'Jewellery'];
+  const sorted = [...list].sort((a, b) => {
+    const bestDiff = (b.bestseller ? 1 : 0) - (a.bestseller ? 1 : 0);
+    if (bestDiff !== 0) return bestDiff;
+    const idxA = apparelPriority.indexOf(a.subCategory);
+    const idxB = apparelPriority.indexOf(b.subCategory);
+    return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+  });
+
+  // Round-robin pick 1 from each subCategory first so first 6 cards are wonderfully varied
+  const buckets = new Map();
+  for (const item of sorted) {
+    const key = item.subCategory || 'Other';
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(item);
+  }
+  const diversified = [];
+  let added = true;
+  while (added) {
+    added = false;
+    for (const items of buckets.values()) {
+      if (items.length > 0) {
+        diversified.push(items.shift());
+        added = true;
+      }
+    }
+  }
+  return diversified;
+};
+
 /**
  * 1. Search Products in MongoDB with dynamic natural language criteria
  * Strictly queries live MongoDB collection productModel
  */
 export const searchProducts = async (criteria = {}) => {
   try {
-    const {
+    let {
       query = '',
       category = '',
       subCategory = '',
@@ -51,55 +211,58 @@ export const searchProducts = async (criteria = {}) => {
       minPrice = null,
       maxPrice = null,
       bestseller = null,
-      limit = 6
+      limit = 10
     } = criteria;
 
     const dbQuery = {};
 
-    // Category / Gender filter (e.g. Men, Women, Kids) - Strict regex match
-    const targetCategory = category || gender;
-    if (targetCategory && targetCategory.trim()) {
-      dbQuery.category = { $regex: new RegExp(`^${targetCategory.trim()}$`, 'i') };
+    // Auto-extract gender from query if caller omitted category
+    let targetCategory = (category || gender || '').trim();
+    if (!targetCategory && query) {
+      const qWords = String(query).toLowerCase().split(/\s+/);
+      for (const w of qWords) {
+        const cleanW = w.replace(/[^a-z]/g, '');
+        if (GENDER_TOKEN_MAP[cleanW]) {
+          targetCategory = GENDER_TOKEN_MAP[cleanW];
+          break;
+        }
+      }
     }
 
-    // SubCategory filter (e.g. Topwear, Bottomwear, Winterwear, T-Shirt, Shirt, Jeans, Dress, Pants)
+    // Category / Gender filter - works identically whether product.category is String or Array in MongoDB
+    if (targetCategory) {
+      dbQuery.category = { $regex: new RegExp(`^${escapeRegex(targetCategory)}$`, 'i') };
+    }
+
+    // SubCategory filter (broad section)
     if (subCategory && subCategory.trim()) {
-      dbQuery.subCategory = { $regex: new RegExp(subCategory.trim(), 'i') };
+      dbQuery.subCategory = { $regex: new RegExp(escapeRegex(subCategory.trim()), 'i') };
     }
 
-    // Fit filter (Oversized, Regular, Slim)
+    // Fit filter
     if (fit && fit.trim()) {
+      const fitRe = new RegExp(escapeRegex(fit.trim()), 'i');
       dbQuery.$or = dbQuery.$or || [];
-      dbQuery.$or.push(
-        { fit: { $regex: new RegExp(fit.trim(), 'i') } },
-        { description: { $regex: new RegExp(fit.trim(), 'i') } },
-        { name: { $regex: new RegExp(fit.trim(), 'i') } }
-      );
+      dbQuery.$or.push({ fit: fitRe }, { description: fitRe }, { name: fitRe });
     }
 
     // Material / Fabric
     if (material && material.trim()) {
+      const matRe = new RegExp(escapeRegex(material.trim()), 'i');
       dbQuery.$or = dbQuery.$or || [];
-      dbQuery.$or.push(
-        { material: { $regex: new RegExp(material.trim(), 'i') } },
-        { fabric: { $regex: new RegExp(material.trim(), 'i') } },
-        { description: { $regex: new RegExp(material.trim(), 'i') } }
-      );
+      dbQuery.$or.push({ material: matRe }, { fabric: matRe }, { description: matRe });
     }
 
     // Occasion
     if (occasion && occasion.trim()) {
+      const occRe = new RegExp(escapeRegex(occasion.trim()), 'i');
       dbQuery.$or = dbQuery.$or || [];
-      dbQuery.$or.push(
-        { occasion: { $regex: new RegExp(occasion.trim(), 'i') } },
-        { description: { $regex: new RegExp(occasion.trim(), 'i') } },
-        { name: { $regex: new RegExp(occasion.trim(), 'i') } }
-      );
+      dbQuery.$or.push({ occasion: occRe }, { description: occRe }, { name: occRe });
     }
 
     // Brand
     if (brand && brand.trim()) {
-      dbQuery.brand = { $regex: new RegExp(brand.trim(), 'i') };
+      dbQuery.brand = { $regex: new RegExp(escapeRegex(brand.trim()), 'i') };
     }
 
     // Bestseller
@@ -114,17 +277,21 @@ export const searchProducts = async (criteria = {}) => {
       if (maxPrice !== null && !isNaN(Number(maxPrice))) dbQuery.price.$lte = Number(maxPrice);
     }
 
-    // Strictly fetch matching products from MongoDB database
+    // Fetch matching products from MongoDB
     let candidateProducts = await productModel.find(dbQuery).lean();
-
     if (!candidateProducts || candidateProducts.length === 0) {
       return [];
     }
 
-    // Post-filter: Strict Category Check
-    if (targetCategory && targetCategory.trim()) {
-      const catLower = targetCategory.trim().toLowerCase();
-      candidateProducts = candidateProducts.filter(p => (p.category || '').toLowerCase() === catLower);
+    // Filter out unapproved/rejected items cleanly if field exists
+    candidateProducts = candidateProducts.filter(p => !p.approvalStatus || p.approvalStatus === 'approved');
+
+    // Post-filter: Strict Category Check supporting BOTH Array and String schemas
+    if (targetCategory) {
+      const catLower = targetCategory.toLowerCase();
+      candidateProducts = candidateProducts.filter(p =>
+        normalizeCategories(p.category).some(c => c.toLowerCase() === catLower)
+      );
     }
 
     // Post-filter for Color
@@ -148,42 +315,92 @@ export const searchProducts = async (criteria = {}) => {
       });
     }
 
-    // Intelligent Search Query Scoring (Filter noise words like 'me', 'aestic', 'for', 'need')
+    // Intelligent Synonym + Whole-Word + Category-Aware Scoring
     if (query && query.trim()) {
-      const stopWords = new Set(['for', 'me', 'i', 'need', 'want', 'show', 'aestic', 'aesthetic', 'aestid', 'with', 'the', 'and', 'or', 'in', 'under', 'below', 'tak', 'se', 'kam', 'ke', 'wala', 'wale', 'wali', 'dikhao', 'dikha', 'chahiye', 'please', 'can', 'you', 'give', 'is', 'it', 'clothes', 'clothing', 'item', 'items', 'best', 'latest', 'new', 'trending', 'top', 'rated', 'ka', 'ki', 'ko', 'hai', 'hain', 'mujhe', 'mera', 'meri']);
-      const qTokens = query.toLowerCase().split(/\s+/).filter(w => w.length >= 2 && !stopWords.has(w));
-      
-      if (qTokens.length > 0) {
-        // Score products by how many key tokens match
+      const rawTokens = query
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length >= 2 && !QUERY_STOP_WORDS.has(w) && !GENDER_TOKEN_MAP[w]);
+
+      if (rawTokens.length > 0) {
+        const matchedConceptGroups = [];
+        for (const group of GARMENT_CONCEPT_GROUPS) {
+          if (rawTokens.some(tok => group.triggers.includes(tok))) {
+            matchedConceptGroups.push(group);
+          }
+        }
+
         const scoredProducts = candidateProducts.map(p => {
-          const pStr = `${p.name} ${p.category} ${p.subCategory} ${p.description || ''} ${p.brand || ''} ${p.fit || ''} ${p.occasion || ''}`.toLowerCase();
+          const nameLower = (p.name || '').toLowerCase();
+          const subLower = (p.subCategory || '').toLowerCase();
+          const descLower = (p.description || '').toLowerCase();
+          const colorStr = Array.isArray(p.colors) ? p.colors.join(' ').toLowerCase() : '';
+          const metaStr = `${nameLower} ${subLower} ${descLower} ${p.brand || ''} ${p.fit || ''} ${p.occasion || ''} ${p.material || ''} ${p.fabric || ''} ${colorStr}`.toLowerCase();
+
           let score = 0;
-          qTokens.forEach(tok => {
-            if (pStr.includes(tok)) score += 1;
-            if ((p.name || '').toLowerCase().includes(tok)) score += 2;
-          });
+
+          // 1. Score Semantic Garment Concept Groups (e.g., "pent" -> pants/trousers/cargo/jeans/bottomwear)
+          for (const group of matchedConceptGroups) {
+            const subMatched = group.subCategories.some(sc => sc.toLowerCase() === subLower);
+            const hasPrimaryInName = group.primaryWords.some(pw => hasWholeWord(nameLower, pw));
+            const hasPrimaryInDesc = group.primaryWords.some(pw => hasWholeWord(descLower, pw));
+            const hasSecondary = group.secondaryWords.some(sw => hasWholeWord(metaStr, sw));
+            const hasExcludedInName = (group.excludeWords || []).some(ex => hasWholeWord(nameLower, ex));
+            const isOppositeSection = ['footwear', 'jewellery', 'accessories'].includes(subLower) && !group.subCategories.some(sc => sc.toLowerCase() === subLower);
+
+            if (hasPrimaryInName && !hasExcludedInName) {
+              score += group.scoreBoost + (subMatched ? 7 : 1);
+            } else if (subMatched && hasPrimaryInDesc && !hasExcludedInName) {
+              score += group.scoreBoost + 5;
+            } else if (subMatched && hasSecondary && !hasExcludedInName) {
+              score += group.scoreBoost;
+            } else if (subMatched && !hasExcludedInName) {
+              score += 5;
+            } else if (!isOppositeSection && hasPrimaryInDesc && !hasExcludedInName && (subLower === 'ethnic wear' || subLower === 'kids')) {
+              // e.g., Ethnic Wear "Anarkali and Pant" or Kids "Teddy Jeans Set" genuinely includes that garment
+              score += Math.max(3, group.scoreBoost - 5);
+            } else if (hasExcludedInName && subMatched) {
+              // e.g., sweatshirt matched fallback when looking for shirts: lowest rank
+              score += 2;
+            }
+          }
+
+          // 2. Score Remaining Literal Tokens (for brands, styles, colors, attributes not covered by concept groups)
+          for (const tok of rawTokens) {
+            const isConceptTrigger = GARMENT_CONCEPT_GROUPS.some(g => g.triggers.includes(tok));
+            if (isConceptTrigger) continue;
+
+            if (hasWholeWord(nameLower, tok)) score += 5;
+            else if (nameLower.includes(tok)) score += 3;
+            if (hasWholeWord(metaStr, tok)) score += 2;
+            else if (metaStr.includes(tok)) score += 1;
+          }
+
           return { product: p, score };
         });
 
-        // Filter items that matched the tokens. We want to be strict to avoid returning noise.
-        const maxScore = Math.max(...scoredProducts.map(i => i.score));
-        
-        // STRICTNESS: If the user provided multiple keywords, a score of 1 is too weak 
-        // (likely just matched a color or single generic word). Reject it to trigger conversational fallback.
-        if (qTokens.length > 1 && maxScore < 2) {
-          candidateProducts = [];
+        const matched = scoredProducts
+          .filter(item => item.score > 0)
+          .sort((a, b) => b.score - a.score);
+
+        // Keep strongly relevant matches so crisp exact items lead without unrelated items mixed in
+        if (matched.length > 0) {
+          const topScore = matched[0].score;
+          const threshold = topScore >= 8 ? Math.max(4, Math.floor(topScore * 0.45)) : 1;
+          candidateProducts = matched
+            .filter(item => item.score >= threshold)
+            .map(item => item.product);
         } else {
-          // If maxScore is high, only keep the most relevant items (maxScore or maxScore - 1). If 1, keep 1.
-          const minAcceptableScore = maxScore > 2 ? maxScore - 1 : maxScore;
-          const matchedScored = scoredProducts.filter(item => item.score >= minAcceptableScore && item.score > 0);
-          if (matchedScored.length > 0) {
-            matchedScored.sort((a, b) => b.score - a.score);
-            candidateProducts = matchedScored.map(item => item.product);
-          } else {
-            candidateProducts = [];
-          }
+          candidateProducts = [];
         }
+      } else {
+        // Query had only category/filler words (e.g., "suggest something for women") -> diversify results!
+        candidateProducts = diversifyProducts(candidateProducts);
       }
+    } else if (targetCategory && !subCategory && !color && !fit) {
+      // Pure category discovery -> diversify apparel, ethnic, footwear, accessories
+      candidateProducts = diversifyProducts(candidateProducts);
     }
 
     return candidateProducts.slice(0, limit);
@@ -201,25 +418,26 @@ export const fallbackSearchProducts = async (originalCriteria = {}) => {
   try {
     const relaxedNotes = [];
     let results = [];
+    const safeCat = originalCriteria.category || originalCriteria.gender || '';
 
-    // Attempt 1: Relax price constraint by 35% (keeping Category strict)
+    // Attempt 1: Relax price constraint by 40% (keeping Category strict)
     if (originalCriteria.maxPrice) {
-      const newMaxPrice = Math.round(originalCriteria.maxPrice * 1.35);
+      const newMaxPrice = Math.round(originalCriteria.maxPrice * 1.4);
       const criteriaAttempt = { ...originalCriteria, maxPrice: newMaxPrice };
       results = await searchProducts(criteriaAttempt);
       if (results.length > 0) {
         relaxedNotes.push(`Slightly higher price range (up to ₹${newMaxPrice})`);
-        return { products: results, relaxedNotes, explanation: `I couldn't find an exact match under ₹${originalCriteria.maxPrice}, but I found these options in ${originalCriteria.category || 'our catalogue'} slightly above that budget:` };
+        return { products: results, relaxedNotes, explanation: `I couldn't find an exact match under ₹${originalCriteria.maxPrice}, but here are options in ${safeCat || 'our catalogue'} up to ₹${newMaxPrice}:` };
       }
     }
 
     // Attempt 2: Relax fit/style constraint (keeping Category strict)
     if (originalCriteria.fit) {
-      const criteriaAttempt = { ...originalCriteria, fit: '', maxPrice: originalCriteria.maxPrice ? originalCriteria.maxPrice * 1.25 : null };
+      const criteriaAttempt = { ...originalCriteria, fit: '', maxPrice: originalCriteria.maxPrice ? Math.round(originalCriteria.maxPrice * 1.25) : null };
       results = await searchProducts(criteriaAttempt);
       if (results.length > 0) {
         relaxedNotes.push(`Other fits`);
-        return { products: results, relaxedNotes, explanation: `I couldn't find exact ${originalCriteria.fit} fit items in ${originalCriteria.category || 'our catalogue'}, but here are similar available styles:` };
+        return { products: results, relaxedNotes, explanation: `Here are available ${safeCat ? safeCat + ' ' : ''}styles across popular fits:` };
       }
     }
 
@@ -229,25 +447,25 @@ export const fallbackSearchProducts = async (originalCriteria = {}) => {
       results = await searchProducts(criteriaAttempt);
       if (results.length > 0) {
         relaxedNotes.push(`Other popular colors`);
-        return { products: results, relaxedNotes, explanation: `We don't have that exact item in ${originalCriteria.color} in ${originalCriteria.category || 'our catalogue'}, but here are available options:` };
+        return { products: results, relaxedNotes, explanation: `We don't have that item in ${originalCriteria.color} right now, but here are available ${safeCat ? safeCat + ' ' : ''}options:` };
       }
     }
 
     // Attempt 4: Search general category in MongoDB (keeping Category strict!)
-    if (originalCriteria.category || originalCriteria.subCategory) {
+    if (safeCat || originalCriteria.subCategory) {
       const generalAttempt = {
-        category: originalCriteria.category,
+        category: safeCat,
         subCategory: originalCriteria.subCategory,
-        limit: 4
+        limit: 8
       };
       results = await searchProducts(generalAttempt);
       if (results.length > 0) {
-        return { products: results, relaxedNotes: ['Category items'], explanation: `I couldn't find exact keyword matches, but here are popular items from our ${originalCriteria.category || originalCriteria.subCategory} collection:` };
+        return { products: results, relaxedNotes: ['Category items'], explanation: `Here are the top available picks from our ${safeCat || originalCriteria.subCategory} collection:` };
       }
     }
 
     // Return empty results if category has no matching items
-    return { products: [], relaxedNotes: [], explanation: `No matching ${originalCriteria.category ? originalCriteria.category + ' ' : ''}products found in our current store catalogue.` };
+    return { products: [], relaxedNotes: [], explanation: `No matching ${safeCat ? safeCat + ' ' : ''}products found in our current store catalogue.` };
   } catch (error) {
     console.error('fallbackSearchProducts error:', error.message);
     return { products: [], relaxedNotes: [], explanation: 'No matching products found in our current store catalogue.' };
@@ -928,12 +1146,13 @@ export const compareSingleProductPriceTool = async (productIdOrRef, recentProduc
     }
 
     // Find comparable products in MongoDB in the same category/subCategory
+    const targetCats = normalizeCategories(targetDb.category);
     const comparable = await productModel.find({
       _id: { $ne: targetDb._id },
-      category: targetDb.category,
+      ...(targetCats.length > 0 ? { category: { $in: targetCats } } : {}),
       $or: [
         { subCategory: targetDb.subCategory },
-        { name: { $regex: new RegExp(targetDb.subCategory || targetDb.name.split(' ')[0], 'i') } }
+        { name: { $regex: new RegExp(escapeRegex(targetDb.subCategory || targetDb.name.split(' ')[0]), 'i') } }
       ]
     }).limit(4).lean();
 
@@ -956,7 +1175,7 @@ export const compareSingleProductPriceTool = async (productIdOrRef, recentProduc
         price: p.price,
         discount: p.discount || 0,
         priceNote,
-        category: p.category,
+        category: normalizeCategories(p.category)[0] || 'Fashion',
         subCategory: p.subCategory,
         rating: p.averageRating ? `⭐ ${p.averageRating}` : 'N/A',
         material: p.material || p.fabric || 'Cotton Blend',
@@ -966,8 +1185,9 @@ export const compareSingleProductPriceTool = async (productIdOrRef, recentProduc
       };
     });
 
+    const catLabel = normalizeCategories(targetDb.category)[0] || 'Store';
     const cheaperOption = comparable.find(p => p.price < targetDb.price);
-    let summaryMsg = `Comparing **${targetDb.name}** (₹${targetDb.price}) with similar ${targetDb.category} ${targetDb.subCategory} options in store:`;
+    let summaryMsg = `Comparing **${targetDb.name}** (₹${targetDb.price}) with similar ${catLabel} ${targetDb.subCategory} options in store:`;
     if (cheaperOption) {
       summaryMsg += `\n💡 **Better Price Found!** You can save ₹${targetDb.price - cheaperOption.price} with **${cheaperOption.name}** (₹${cheaperOption.price}).`;
     }
