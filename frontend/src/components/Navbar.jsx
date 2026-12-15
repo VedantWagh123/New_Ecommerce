@@ -456,8 +456,9 @@ const Navbar = () => {
 
       {/* Mobile Navigation Drawer */}
       <div
-        className={`fixed inset-0 z-[100] bg-[#FFF7ED] transition-transform duration-300 md:hidden overflow-y-auto ${
-          mobileMenuOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none'
+        aria-hidden={!mobileMenuOpen}
+        className={`fixed inset-0 z-[100] bg-[#FFF7ED] transition-all duration-300 md:hidden overflow-y-auto overflow-x-hidden overscroll-x-none ${
+          mobileMenuOpen ? 'translate-x-0 visible opacity-100' : 'translate-x-full invisible opacity-0 pointer-events-none'
         }`}
       >
         <div className="flex flex-col min-h-full text-[#171717]">

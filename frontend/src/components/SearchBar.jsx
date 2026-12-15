@@ -88,13 +88,13 @@ const SearchBar = () => {
     };
 
     return showSearch ? (
-        <div className='border-b border-[#EDE2D4] bg-[#FFF7ED]/95 backdrop-blur-md text-center relative z-50 transition-all duration-300 -mx-2 sm:-mx-[5vw] md:-mx-[7vw] lg:-mx-[9vw] px-4'>
-            <div className='inline-flex items-center justify-center border border-[#DFD1C0] px-5 py-2.5 my-4 mx-3 rounded-full w-11/12 sm:w-1/2 bg-[#FFFDF9] shadow-sm gap-2 relative transition-all focus-within:border-[#064E45] focus-within:shadow-md' ref={dropdownRef}>
+        <div className='border-b border-[#EDE2D4] bg-[#FFF7ED]/95 backdrop-blur-md text-center relative z-50 transition-all duration-300 -mx-2 sm:-mx-[5vw] md:-mx-[7vw] lg:-mx-[9vw] px-3 sm:px-4 flex items-center justify-center gap-2 sm:gap-3'>
+            <div className='inline-flex items-center justify-center border border-[#DFD1C0] px-3.5 sm:px-5 py-2.5 my-4 rounded-full flex-1 sm:flex-none sm:w-1/2 min-w-0 max-w-2xl bg-[#FFFDF9] shadow-sm gap-2 relative transition-all focus-within:border-[#064E45] focus-within:shadow-md' ref={dropdownRef}>
                 <input 
                     value={localSearch} 
                     onChange={(e)=>setLocalSearch(e.target.value)} 
                     onKeyDown={handleSearchSubmit}
-                    className='flex-1 outline-none bg-transparent text-sm text-[#171717] placeholder-[#8A8178]' 
+                    className='flex-1 min-w-0 outline-none bg-transparent text-sm text-[#171717] placeholder-[#8A8178]' 
                     type="text" 
                     placeholder='Search for products, categories or brands (Press Enter)...'
                     autoFocus
@@ -167,7 +167,7 @@ const SearchBar = () => {
                     setShowSearch(false);
                     setSuggestions([]);
                 }} 
-                className='inline w-3.5 cursor-pointer ml-2 opacity-60 hover:opacity-100 transition-opacity' 
+                className='inline w-3.5 shrink-0 cursor-pointer opacity-60 hover:opacity-100 transition-opacity' 
                 src={assets.cross_icon} 
                 alt="Close" 
             />
