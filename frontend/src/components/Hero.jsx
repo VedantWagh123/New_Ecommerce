@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
   Play,
@@ -102,6 +103,7 @@ const OUTFIT_HOLD_MS = 4500;
 const Hero = () => {
   const navigate = useNavigate();
   const { products, currency } = useContext(ShopContext);
+  const shouldReduceMotion = Boolean(useReducedMotion());
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [sequenceIndex, setSequenceIndex] = useState(0);
   const [statCounts, setStatCounts] = useState({ customers: 0, styles: 0 });
@@ -492,24 +494,27 @@ const Hero = () => {
       </div>
 
       {/* Far-Left Floating Editorial Season Sale & Trust Card (xl+) */}
-      <aside
+      <motion.aside
         aria-label="Seasonal offer and shopping benefits"
-        className="hidden xl:flex flex-col absolute left-3 2xl:left-7 top-[82px] 2xl:top-[96px] w-[166px] 2xl:w-[192px] z-20 animate-hero-float"
+        initial={shouldReduceMotion ? false : { opacity: 0, x: -22, y: 14 }}
+        animate={{ opacity: 1, x: 0, y: 0 }}
+        transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+        className="hidden xl:flex flex-col absolute left-3 2xl:left-6 top-[132px] 2xl:top-[152px] w-[186px] 2xl:w-[212px] z-20"
       >
-        <div className="rounded-[20px] bg-white/85 backdrop-blur-md border border-[#EDE2D4] shadow-[0_14px_38px_rgba(23,23,23,0.07)] overflow-visible">
+        <div className="animate-hero-float rounded-[22px] bg-white/90 backdrop-blur-md border border-[#EDE2D4] shadow-[0_16px_42px_rgba(23,23,23,0.08)] hover:shadow-[0_22px_50px_rgba(6,78,69,0.12)] transition-shadow duration-500 overflow-visible">
           {/* Upper Blush-Peach Promotional Header */}
           <button
             type="button"
             onClick={() => navigate('/collection')}
-            className="w-full text-left rounded-t-[19px] rounded-b-[14px] bg-gradient-to-br from-[#FDEFE6] via-[#FBF1EA] to-[#F6E9DF] px-3.5 2xl:px-4 pt-3.5 2xl:pt-4 pb-3 relative group hover:from-[#FCE6D8] transition-colors cursor-pointer"
+            className="w-full text-left rounded-t-[21px] rounded-b-[15px] bg-gradient-to-br from-[#FDEFE6] via-[#FBF1EA] to-[#F6E9DF] px-4 2xl:px-5 pt-4 2xl:pt-4.5 pb-3.5 relative group hover:from-[#FCE6D8] transition-colors duration-300 cursor-pointer"
           >
-            <span className="block text-[12px] 2xl:text-[13px] font-bold text-[#064E45] tracking-tight">
+            <span className="block text-[13px] 2xl:text-[14.5px] font-bold text-[#064E45] tracking-tight">
               Season Sale
             </span>
-            <span className="block text-[10.5px] 2xl:text-[11px] font-semibold text-[#FF6845] mt-1">
+            <span className="block text-[11px] 2xl:text-[12px] font-semibold text-[#FF6845] mt-1">
               Up to
             </span>
-            <span className="block text-[22px] 2xl:text-[26px] font-extrabold text-[#FF6845] leading-none tracking-tight mt-0.5 group-hover:translate-x-0.5 transition-transform">
+            <span className="block text-[25px] 2xl:text-[29px] font-extrabold text-[#FF6845] leading-none tracking-tight mt-0.5 group-hover:translate-x-0.5 transition-transform duration-300">
               50% Off
             </span>
 
@@ -518,7 +523,7 @@ const Hero = () => {
               aria-hidden="true"
               viewBox="0 0 36 44"
               fill="none"
-              className="pointer-events-none absolute -left-2 -bottom-2.5 w-6 h-8 text-[#C8B8A2]"
+              className="pointer-events-none absolute -left-2.5 -bottom-3 w-7 h-9 text-[#C8B8A2]"
             >
               <path d="M18 42C18 28 14 14 8 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               <ellipse cx="10" cy="14" rx="5.5" ry="2.8" transform="rotate(-35 10 14)" fill="currentColor" opacity="0.85" />
@@ -528,19 +533,19 @@ const Hero = () => {
           </button>
 
           {/* Compact Trust Perks Stack */}
-          <ul className="px-3.5 2xl:px-4 py-2 divide-y divide-[#EFE5D8]">
+          <ul className="px-4 2xl:px-5 py-2.5 divide-y divide-[#EFE5D8]">
             {SIDE_PERKS.map(({ icon: PerkIcon, title, sub }) => (
-              <li key={title} className="flex items-center gap-2.5 py-2.5">
+              <li key={title} className="group/perk flex items-center gap-3 py-3">
                 <PerkIcon
-                  className="w-4 h-4 text-[#171717]/80 shrink-0"
+                  className="w-[18px] h-[18px] text-[#171717]/80 group-hover/perk:text-[#064E45] group-hover/perk:scale-110 transition-all duration-300 shrink-0"
                   strokeWidth={1.6}
                   aria-hidden="true"
                 />
                 <div className="min-w-0 leading-tight">
-                  <p className="text-[10.5px] 2xl:text-[11.5px] font-semibold text-[#171717] truncate">
+                  <p className="text-[11.5px] 2xl:text-[12.5px] font-semibold text-[#171717] truncate">
                     {title}
                   </p>
-                  <p className="text-[9.5px] 2xl:text-[10.5px] text-[#686868] truncate mt-0.5">
+                  <p className="text-[10px] 2xl:text-[11px] text-[#686868] truncate mt-0.5">
                     {sub}
                   </p>
                 </div>
@@ -548,12 +553,15 @@ const Hero = () => {
             ))}
           </ul>
         </div>
-      </aside>
+      </motion.aside>
 
       {/* Far-Right Floating Editorial Moodboard Collage (xl+) */}
-      <aside
+      <motion.aside
         aria-label="Editorial fashion moodboard"
-        className="hidden xl:block absolute right-3 2xl:right-7 top-[96px] 2xl:top-[108px] w-[150px] 2xl:w-[184px] z-20"
+        initial={shouldReduceMotion ? false : { opacity: 0, x: 22, y: 14 }}
+        animate={{ opacity: 1, x: 0, y: 0 }}
+        transition={{ duration: 0.8, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+        className="hidden xl:block absolute right-3 2xl:right-7 top-[96px] 2xl:top-[108px] w-[172px] 2xl:w-[204px] z-20"
       >
         <div
           role="button"
@@ -569,33 +577,33 @@ const Hero = () => {
           className="group cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF6845] rounded-xl"
         >
           {/* Tilted Apparel Rack Polaroid Pinned With Coral Washi Tape */}
-          <div className="relative animate-hero-tilt-left">
+          <div className="relative animate-hero-tilt-left transition-transform duration-500 group-hover:-translate-y-1">
             <div
               aria-hidden="true"
-              className="w-12 2xl:w-14 h-3.5 bg-[#FF8264]/80 -rotate-[7deg] mx-auto -mb-2 relative z-20 rounded-[2px] shadow-[0_2px_6px_rgba(255,104,69,0.22)]"
+              className="w-14 2xl:w-16 h-4 bg-[#FF8264]/85 -rotate-[7deg] mx-auto -mb-2.5 relative z-20 rounded-[2px] shadow-[0_3px_8px_rgba(255,104,69,0.24)]"
             />
-            <div className="bg-white p-1.5 pb-2 rounded-[8px] shadow-[0_12px_28px_rgba(23,23,23,0.10)] border border-[#EDE2D4] group-hover:shadow-[0_16px_34px_rgba(6,78,69,0.14)] transition-shadow duration-300">
+            <div className="bg-white p-2 pb-2.5 rounded-[10px] shadow-[0_14px_32px_rgba(23,23,23,0.11)] border border-[#EDE2D4] group-hover:shadow-[0_18px_38px_rgba(6,78,69,0.15)] transition-shadow duration-500">
               <img
                 src={assets.hero_mood_rack}
                 alt="Curated linen and organic cotton rack"
-                className="w-full aspect-[10/9] object-cover rounded-[5px]"
+                className="w-full aspect-[10/9] object-cover rounded-[6px]"
               />
             </div>
           </div>
 
           {/* Overlapping Olive-Moss Woven Fabric Swatch */}
-          <div className="relative -mt-6 ml-5 2xl:ml-7 z-10 animate-hero-tilt-right">
-            <div className="bg-white p-1.5 rounded-[8px] shadow-[0_14px_30px_rgba(23,23,23,0.12)] border border-[#EDE2D4]">
+          <div className="relative -mt-7 ml-5 2xl:ml-7 z-10 animate-hero-tilt-right transition-transform duration-500 group-hover:translate-x-0.5">
+            <div className="bg-white p-2 rounded-[10px] shadow-[0_16px_34px_rgba(23,23,23,0.13)] border border-[#EDE2D4]">
               <img
                 src={assets.hero_mood_fabric}
                 alt="Woven natural moss linen fabric texture"
-                className="w-full aspect-square object-cover rounded-[5px]"
+                className="w-full aspect-square object-cover rounded-[6px]"
               />
             </div>
           </div>
 
           {/* Hanging Kraft Eco Friendly Fashion Hangtag */}
-          <div className="relative -mt-8 -ml-1 2xl:ml-1 z-20 w-[76px] 2xl:w-[88px] flex flex-col items-center animate-hero-tag">
+          <div className="relative -mt-9 -ml-1 2xl:ml-1 z-20 w-[86px] 2xl:w-[98px] flex flex-col items-center animate-hero-tag transition-transform duration-500 group-hover:translate-y-0.5">
             <span
               aria-hidden="true"
               className="w-[1.5px] h-5 bg-[#4B443C]/70 rounded-full"
@@ -604,13 +612,13 @@ const Hero = () => {
               aria-hidden="true"
               className="w-2.5 h-2.5 -mt-1 -mb-1.5 rounded-full border-[1.5px] border-[#8F7F6C] bg-[#FFF7ED] z-10"
             />
-            <div className="w-full pt-2.5 pb-2.5 px-2 rounded-[7px] bg-gradient-to-b from-[#EFE3D2] to-[#E0D0BA] border border-[#D1BEA3] shadow-[0_10px_22px_rgba(23,23,23,0.12)] text-center group-hover:border-[#064E45]/40 transition-colors">
+            <div className="w-full pt-3 pb-3 px-2.5 rounded-[8px] bg-gradient-to-b from-[#EFE3D2] to-[#E0D0BA] border border-[#D1BEA3] shadow-[0_12px_26px_rgba(23,23,23,0.13)] text-center group-hover:border-[#064E45]/45 transition-colors duration-300">
               <Leaf
-                className="w-3.5 h-3.5 mx-auto text-[#064E45]/80 mb-1"
-                strokeWidth={1.6}
+                className="w-4 h-4 mx-auto text-[#064E45]/85 mb-1"
+                strokeWidth={1.65}
                 aria-hidden="true"
               />
-              <span className="block text-[9.5px] 2xl:text-[10.5px] font-semibold text-[#3B3126] leading-[1.18]">
+              <span className="block text-[10.5px] 2xl:text-[11.5px] font-semibold text-[#3B3126] leading-[1.2]">
                 Eco
                 <br />
                 Friendly
@@ -620,10 +628,10 @@ const Hero = () => {
             </div>
           </div>
         </div>
-      </aside>
+      </motion.aside>
 
       {/* Main Content Container */}
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-[5vw] md:px-[7vw] lg:px-[9vw] xl:px-[188px] 2xl:px-[225px] relative z-10 pt-4 sm:pt-6 lg:pt-8">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-[5vw] md:px-[7vw] lg:px-[9vw] xl:px-[214px] 2xl:px-[240px] relative z-10 pt-4 sm:pt-6 lg:pt-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 items-end gap-8 lg:gap-4">
           {/* LEFT CONTENT COLUMN */}
           <div className="lg:col-span-6 pb-2 sm:pb-6 lg:pb-24 text-center lg:text-left z-20">
