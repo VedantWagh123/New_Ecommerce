@@ -1,5 +1,6 @@
 export const calculateSellerShare = (order, sellerId, commissionRate) => {
-    const sellerItems = order.items.filter(i => i.sellerId === sellerId);
+    const targetId = String(sellerId);
+    const sellerItems = (order.items || []).filter(i => String(i.sellerId) === targetId);
     if (sellerItems.length === 0) return { itemTotal: 0, sellerShare: 0, platformCommission: 0, sellerItems: [] };
     
     const itemTotal = sellerItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);

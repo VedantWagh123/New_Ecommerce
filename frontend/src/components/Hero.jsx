@@ -19,6 +19,7 @@ import {
 import { ShopContext } from '../context/ShopContext';
 import { assets } from '../assets/assets';
 import StoryHighlights from './StoryHighlights';
+import VirtualGarmentRack from './VirtualGarmentRack';
 
 const BENEFITS = [
   { icon: Shirt, line1: 'New Arrivals', line2: 'Fresh styles daily' },
@@ -110,6 +111,7 @@ const Hero = () => {
   const [statsStarted, setStatsStarted] = useState(false);
   const [typedPrice, setTypedPrice] = useState('');
   const [isTypingPrice, setIsTypingPrice] = useState(false);
+  const [isRackOpen, setIsRackOpen] = useState(false);
   const trustBandRef = useRef(null);
 
   // Smooth sub-pixel right-to-left category marquee state (refs avoid React re-renders per frame)
@@ -566,28 +568,31 @@ const Hero = () => {
         <div
           role="button"
           tabIndex={0}
-          onClick={() => navigate('/collection')}
+          onClick={() => setIsRackOpen(true)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
-              navigate('/collection');
+              setIsRackOpen(true);
             }
           }}
-          aria-label="Explore curated eco-friendly collection"
+          aria-label="Open interactive garment showroom rack"
           className="group cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF6845] rounded-xl"
         >
           {/* Tilted Apparel Rack Polaroid Pinned With Coral Washi Tape */}
-          <div className="relative animate-hero-tilt-left transition-transform duration-500 group-hover:-translate-y-1">
+          <div className="relative animate-hero-tilt-left transition-transform duration-500 group-hover:-translate-y-1.5">
             <div
               aria-hidden="true"
               className="w-14 2xl:w-16 h-4 bg-[#FF8264]/85 -rotate-[7deg] mx-auto -mb-2.5 relative z-20 rounded-[2px] shadow-[0_3px_8px_rgba(255,104,69,0.24)]"
             />
-            <div className="bg-white p-2 pb-2.5 rounded-[10px] shadow-[0_14px_32px_rgba(23,23,23,0.11)] border border-[#EDE2D4] group-hover:shadow-[0_18px_38px_rgba(6,78,69,0.15)] transition-shadow duration-500">
+            <div className="relative bg-white p-2 pb-2.5 rounded-[10px] shadow-[0_14px_32px_rgba(23,23,23,0.11)] border border-[#EDE2D4] group-hover:shadow-[0_20px_42px_rgba(6,78,69,0.18)] group-hover:border-[#FF6845]/45 transition-all duration-500">
               <img
                 src={assets.hero_mood_rack}
-                alt="Curated linen and organic cotton rack"
+                alt="Curated linen and organic cotton garment rack — click to browse"
                 className="w-full aspect-[10/9] object-cover rounded-[6px]"
               />
+              <span className="pointer-events-none opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-1 group-hover:translate-y-0 absolute inset-x-3 bottom-3.5 py-1 px-2 rounded-full bg-[#064E45]/90 backdrop-blur-xs text-white text-[10px] font-semibold text-center shadow-md">
+                Open Garment Rack
+              </span>
             </div>
           </div>
 
@@ -657,6 +662,14 @@ const Hero = () => {
                 <span>Season Sale</span>
                 <span className="opacity-70">•</span>
                 <span>Up to 50% Off</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsRackOpen(true)}
+                className="xl:hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#064E45]/10 border border-[#064E45]/25 text-[10.5px] font-semibold text-[#064E45] hover:bg-[#064E45] hover:text-white transition-colors cursor-pointer"
+              >
+                <Shirt className="w-3 h-3" />
+                <span>Garment Rack</span>
               </button>
             </div>
 
@@ -1164,6 +1177,9 @@ const Hero = () => {
           />
         </svg>
       </div>
+
+      {/* Interactive Virtual Garment Rack Showroom Modal */}
+      <VirtualGarmentRack isOpen={isRackOpen} onClose={() => setIsRackOpen(false)} />
     </section>
   );
 };

@@ -1,14 +1,22 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { backendUrl } from '../App';
 import { toast } from 'react-toastify';
-import { Flame, Clock, Zap, Save, CheckCircle2, AlertCircle, RefreshCw, Search, Plus, Trash2 } from 'lucide-react';
+import { Flame, Clock, Zap, Save, CheckCircle2, AlertCircle, Search } from 'lucide-react';
+
+const toLocalDateTimeInput = (dateInput) => {
+    const d = dateInput ? new Date(dateInput) : new Date(Date.now() + 24 * 60 * 60 * 1000);
+    if (Number.isNaN(d.getTime())) return '';
+    const offsetMs = d.getTimezoneOffset() * 60000;
+    return new Date(d.getTime() - offsetMs).toISOString().slice(0, 16);
+};
 
 const FlashSaleManager = () => {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [allProducts, setAllProducts] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
+    const [activePreset, setActivePreset] = useState(null);
 
     // Flash Sale State
     const [isActive, setIsActive] = useState(true);
@@ -37,21 +45,22 @@ const FlashSaleManager = () => {
                 setStockClaimedPercent(fs.stockClaimedPercent || 85);
 
                 if (fs.endTime) {
-                    const d = new Date(fs.endTime);
-                    setEndTime(d.toISOString().slice(0, 16));
+                    setEndTime(toLocalDateTimeInput(fs.endTime));
                 } else {
-                    const defaultEnd = new Date(Date.now() + 24 * 60 * 60 * 1000);
-                    setEndTime(defaultEnd.toISOString().slice(0, 16));
+                    setEndTime(toLocalDateTimeInput());
                 }
+                setActivePreset(null);
 
-                if (Array.isArray(fs.selectedProducts) && fs.selectedProducts.length > 0) {
+                if (Array.isArray(fs.selectedProducts)) {
                     const items = fs.selectedProducts.map(p => ({
                         productId: p.productId?._id || p.productId,
-                        discountPercent: p.discountPercent || 35,
-                        allocatedStock: p.allocatedStock || 50,
-                        claimedStock: p.claimedStock || 42
+                        discountPercent: p.discountPercent ?? 35,
+                        allocatedStock: p.allocatedStock ?? 50,
+                        claimedStock: p.claimedStock ?? 42
                     }));
                     setSelectedProducts(items);
+                } else {
+                    setSelectedProducts([]);
                 }
             }
         } catch (error) {
@@ -66,10 +75,10 @@ const FlashSaleManager = () => {
         fetchData();
     }, []);
 
-    // Quick Duration Setter (e.g. +2 Hours, +6 Hours, +24 Hours)
+    // Quick Duration Setter (local timezone accurate for datetime-local input)
     const setQuickDuration = (hours) => {
-        const target = new Date(Date.now() + hours * 60 * 60 * 1000);
-        setEndTime(target.toISOString().slice(0, 16));
+        setEndTime(toLocalDateTimeInput(Date.now() + hours * 60 * 60 * 1000));
+        setActivePreset(hours);
     };
 
     // Toggle product in selected list
@@ -97,9 +106,22 @@ const FlashSaleManager = () => {
         }));
     };
 
+    const endTimeMs = endTime ? new Date(endTime).getTime() : 0;
+    const isEndTimeValid = Boolean(endTimeMs && !Number.isNaN(endTimeMs) && endTimeMs > Date.now());
+
     const handleSave = async () => {
         if (selectedProducts.length === 0) {
             toast.error("Please select at least 1 product for the Flash Sale!");
+            return;
+        }
+
+        if (!endTime || Number.isNaN(endTimeMs)) {
+            toast.error("Please select a valid End Date & Time!");
+            return;
+        }
+
+        if (isActive && endTimeMs <= Date.now()) {
+            toast.error("End Date & Time is already expired! Click +24 Hrs or pick a future time so it appears on Homepage.");
             return;
         }
 
@@ -183,9 +205,32 @@ const FlashSaleManager = () => {
                                     <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
                                 </label>
                             </div>
-                            <p className="text-xs text-slate-500">
-                                {isActive ? '🟢 Flash Sale banner is ACTIVE on Homepage' : '🔴 Flash Sale banner is HIDDEN from Homepage'}
-                            </p>
+                            {isActive ? (
+                                isEndTimeValid ? (
+                                    <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex items-center gap-2 font-medium">
+                                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                                        <span>Flash Sale banner is LIVE on Homepage until {new Date(endTimeMs).toLocaleString()}.</span>
+                                    </p>
+                                ) : (
+                                    <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
+                                        <p className="flex items-start gap-2 font-semibold">
+                                            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+                                            <span>Timer has expired! Homepage automatically hides Flash Sale until you set a future End Date & Time.</span>
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={() => setQuickDuration(24)}
+                                            className="w-full py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] transition-colors cursor-pointer"
+                                        >
+                                            Set +24 Hrs From Now
+                                        </button>
+                                    </div>
+                                )
+                            ) : (
+                                <p className="text-xs text-slate-500">
+                                    🔴 Flash Sale banner is HIDDEN from Homepage
+                                </p>
+                            )}
                         </div>
 
                         {/* Timer & Duration Card */}
@@ -200,7 +245,10 @@ const FlashSaleManager = () => {
                                 <input
                                     type="datetime-local"
                                     value={endTime}
-                                    onChange={(e) => setEndTime(e.target.value)}
+                                    onChange={(e) => {
+                                        setEndTime(e.target.value);
+                                        setActivePreset(null);
+                                    }}
                                     className="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-rose-500 focus:outline-none"
                                 />
                             </div>
@@ -209,34 +257,20 @@ const FlashSaleManager = () => {
                             <div className="space-y-1.5 pt-2">
                                 <span className="text-[11px] font-bold text-slate-500 uppercase block">Quick Duration Presets</span>
                                 <div className="grid grid-cols-4 gap-1.5">
-                                    <button
-                                        type="button"
-                                        onClick={() => setQuickDuration(2)}
-                                        className="px-2 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold rounded-lg transition-all"
-                                    >
-                                        +2 Hrs
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setQuickDuration(6)}
-                                        className="px-2 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold rounded-lg transition-all"
-                                    >
-                                        +6 Hrs
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setQuickDuration(12)}
-                                        className="px-2 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold rounded-lg transition-all"
-                                    >
-                                        +12 Hrs
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setQuickDuration(24)}
-                                        className="px-2 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-800 text-[11px] font-bold rounded-lg transition-all"
-                                    >
-                                        +24 Hrs
-                                    </button>
+                                    {[2, 6, 12, 24].map((hrs) => (
+                                        <button
+                                            key={hrs}
+                                            type="button"
+                                            onClick={() => setQuickDuration(hrs)}
+                                            className={`px-2 py-1.5 text-[11px] font-bold rounded-lg transition-all cursor-pointer ${
+                                                activePreset === hrs
+                                                    ? 'bg-rose-600 text-white shadow-xs'
+                                                    : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
+                                            }`}
+                                        >
+                                            +{hrs} Hrs
+                                        </button>
+                                    ))}
                                 </div>
                             </div>
 

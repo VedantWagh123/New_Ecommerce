@@ -131,7 +131,7 @@ Ek TikTok/Reels jaisi vertical video shopping feed jo user engagement ko next le
 
 ### Feature 12: Advanced Agentic AI Fashion Stylist (Chatbot)
 Ek highly intelligent, ChatGPT-style chatbot jo direct MongoDB database se connected hai.
-- **Local LLM Integration:** Ye backend Node.js server pe running local `Ollama` instance (`veloura-stylist` model) ke sath communicate karta hai. 
+- **Gemini LLM Integration:** Ye backend Node.js server Google **Gemini API** (`gemini-3.5-flash-lite` model) ke sath communicate karta hai for fast, low-latency responses.
 - **Agentic Tool Calling:** AI model ko database queries likhne ki zaroorat nahi hai. Humne usey kuch predefined "Tools" (jaise `searchProducts`, `addToCart`, `getFashionStylingOutfit`) ka JSON schema diya hua hai. Jab user kehta hai "Show me black shirts", AI samajh jata hai ki usey `searchProducts` tool use karna hai.
 - **Visual Search (Computer Vision):** Agar user koi photo upload karta hai, toh `llava` vision model us photo ko analyze karta hai (Color, Type, Category) aur uske hisab se similar products humare database se nikal kar deta hai.
 - **Context Awareness:** Chatbot history yaad rakhta hai. Agar user ne bola "Under 2000" aur fir bola "Show red ones", toh AI ko samajh aata hai ki "red ones under 2000" ki baat ho rahi hai.
@@ -241,12 +241,12 @@ ADMIN:   Shipped → In Transit → Out for Delivery → Delivered
 
 ---
 
-### Upgrade F: Ollama-Powered Natural Language Search Engine (NLU)
+### Upgrade F: Gemini-Powered Natural Language Search Engine (NLU)
 
 **Intelligent Shopping Search:**
-- **NLU Search Endpoint (`/api/ai/nlusearch`):** Upgraded the standard search bar to understand natural human language using local LLM (Ollama).
+- **NLU Search Endpoint (`/api/ai/nlusearch`):** Upgraded the standard search bar to understand natural human language using Google Gemini API (`gemini-3.5-flash-lite`).
 - **Intent Extraction:** When a user types "blue casual outfit under 2000 for college", the LLM extracts it into structured JSON filters (`{ color: 'blue', occasion: 'casual', maxPrice: 2000 }`) and queries the database.
-- **Smart Regex Fallback:** If the local LLM is slow or offline, a robust regex-based fallback engine automatically kicks in to parse prices, genders, and categories instantly.
+- **Smart Regex Fallback:** If the Gemini API is unavailable or unconfigured, a robust regex-based fallback engine automatically kicks in to parse prices, genders, and categories instantly.
 - **In-Memory Caching:** Implemented an LRU-style `nluCache` on the backend to cache frequent AI search queries, saving LLM processing time.
 
 ---
@@ -297,7 +297,7 @@ ADMIN:   Shipped → In Transit → Out for Delivery → Delivered
 Veloura stands out due to its implementation of enterprise-level features using accessible, cost-effective technologies:
 
 ### 1. AI & Machine Learning Integrations
-- **Advanced Agentic AI Fashion Stylist:** Local LLM integration (Ollama `veloura-stylist`) capable of agentic tool calling (e.g., executing `searchProducts` or `addToCart` directly based on context).
+- **Advanced Agentic AI Fashion Stylist:** Google Gemini API (`gemini-3.5-flash-lite`) integration with native function calling (e.g., executing `searchProducts`, `compareProducts`, or `addToCart` directly based on context).
 - **Visual Vector Search Engine:** Standalone Python/FastAPI microservice using `openai/clip-vit-base-patch32` and **Qdrant Vector Database**. Optimized for extreme low-memory (512MB RAM) using CPU-only inference.
 - **Natural Language Search (NLU):** Parses conversational queries into structured JSON filters using local LLMs, with a robust Regex fallback.
 - **AI Virtual Try-On (Workaround):** Smart Prompt Engineering combined with text-to-image APIs (`pollinations.ai`) to generate photorealistic previews based on user traits.

@@ -60,8 +60,8 @@ const App = () => {
             <Sidebar role={role} />
 
             {/* Main content area scrolls independently */}
-            <main className='flex-1 h-full overflow-y-auto overflow-x-hidden bg-transparent custom-scrollbar scroll-smooth' style={{ WebkitOverflowScrolling: 'touch' }}>
-              <div className='max-w-[1400px] mx-auto px-4 sm:px-8 py-6 w-full'>
+            <main className='flex-1 h-full overflow-y-auto overflow-x-hidden bg-[#FBF7F1] custom-scrollbar scroll-smooth' style={{ WebkitOverflowScrolling: 'touch' }}>
+              <div className='w-full px-3 sm:px-4 py-3'>
                 <ErrorBoundary>
                   <Routes>
                     <Route path='/' element={<Dashboard token={token} />} />

@@ -184,3 +184,21 @@ export const emitWishmasterUpdate = (userId) => {
         io.to(`user_${userId}`).emit('wishmaster-updated');
     }
 };
+
+export const emitSellerUpdate = (seller = null) => {
+    if (!io) return;
+
+    io.to('admin').emit('seller-updated');
+    if (seller && seller._id) {
+        io.to(`seller_${seller._id.toString()}`).emit('seller-updated');
+    }
+};
+
+export const emitFinanceUpdate = (sellerId = null) => {
+    if (!io) return;
+
+    io.to('admin').emit('finance-updated');
+    if (sellerId) {
+        io.to(`seller_${String(sellerId)}`).emit('finance-updated');
+    }
+};

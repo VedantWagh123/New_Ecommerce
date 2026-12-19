@@ -81,7 +81,7 @@ export default function ChatbotScreen({ navigation }) {
           <View style={styles.onlineDot} />
           <View>
             <Text style={styles.headerTitle}>AI Fashion Assistant</Text>
-            <Text style={styles.headerSub}>Powered by Ollama · Online</Text>
+            <Text style={styles.headerSub}>Powered by Gemini AI · Online</Text>
           </View>
         </View>
       </View>

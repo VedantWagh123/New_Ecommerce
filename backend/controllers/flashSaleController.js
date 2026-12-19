@@ -45,6 +45,7 @@ export const getActiveFlashSale = async (req, res) => {
         res.json({
             success: true,
             isExpired,
+            serverTime: Date.now(),
             flashSale
         });
     } catch (error) {
@@ -96,7 +97,12 @@ export const updateFlashSale = async (req, res) => {
             });
         }
 
-        const updated = await flashSaleModel.findById(flashSale._id).populate('selectedProducts.productId');
+        const updated = await flashSaleModel
+            .findById(flashSale._id)
+            .populate('selectedProducts.productId', 'name price image category subCategory sizes')
+            .lean();
+
+        const serverTime = Date.now();
 
         // Broadcast real-time update so storefront visitors immediately show newly activated or cleared deals
         try {
@@ -108,6 +114,7 @@ export const updateFlashSale = async (req, res) => {
 
         res.json({
             success: true,
+            serverTime,
             message: "Flash Sale configuration updated successfully!",
             flashSale: updated
         });

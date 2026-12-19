@@ -5,7 +5,7 @@ import userModel from "../models/userModel.js";
 import { v2 as cloudinary } from "cloudinary";
 import crypto from "crypto";
 import sendEmail from "../utils/sendEmail.js";
-import { getIO, emitWishmasterUpdate } from "../config/socket.js";
+import { getIO, emitWishmasterUpdate, emitSellerUpdate } from "../config/socket.js";
 
 
 const createToken = (id) => {
@@ -261,6 +261,7 @@ const approveSeller = async (req, res) => {
         if (!seller) {
             return res.json({ success: false, message: "Seller not found" });
         }
+        emitSellerUpdate(seller);
         res.json({ success: true, message: `Seller "${seller.storeName || seller.name}" approved successfully!`, seller });
     } catch (error) {
         console.log(error);
@@ -282,6 +283,7 @@ const rejectSeller = async (req, res) => {
         if (!seller) {
             return res.json({ success: false, message: "Seller not found" });
         }
+        emitSellerUpdate(seller);
         res.json({ success: true, message: `Seller "${seller.storeName || seller.name}" rejected.`, seller });
     } catch (error) {
         console.log(error);
@@ -299,6 +301,7 @@ const deleteSeller = async (req, res) => {
         }
         // Delete seller's products
         await productModel.deleteMany({ sellerId });
+        emitSellerUpdate(seller);
 
         res.json({ success: true, message: `Seller "${seller.storeName || seller.name}" removed successfully!` });
     } catch (error) {

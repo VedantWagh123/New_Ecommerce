@@ -50,6 +50,9 @@ const userSchema = new mongoose.Schema({
 }, { minimize: false })
 
 userSchema.index({ isSeller: 1, sellerStatus: 1 });
+userSchema.index({ role: 1, isSeller: 1, isDeliveryPartner: 1 });
+userSchema.index({ storeCity: 1, sellerStatus: 1 });
+userSchema.index({ serviceCity: 1, deliveryStatus: 1 });
 userSchema.index({ isDeliveryPartner: 1, deliveryStatus: 1, isDeliveryOnline: 1 });
 userSchema.index({ abandonedMailSent: 1, cartUpdatedAt: 1 });
 userSchema.index({ resetToken: 1 }, { sparse: true });

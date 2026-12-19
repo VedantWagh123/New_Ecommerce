@@ -61,6 +61,7 @@ productSchema.index({ isFeatured: 1, approvalStatus: 1 });
 productSchema.index({ category: 1, subCategory: 1, price: 1 });
 productSchema.index({ subCategory: 1 });
 productSchema.index({ price: 1 });
+productSchema.index({ 'warehouseInventory.warehouseId': 1 });
 productSchema.index({ date: -1 });
 productSchema.index(
   { name: 'text', description: 'text', subCategory: 'text', brand: 'text' },

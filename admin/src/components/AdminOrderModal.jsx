@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { ALL_STATUSES, STATUS_STEPS, getStatusStepIndex, getStatusBadgeStyle } from '../utils/orderStatus';
+/* eslint-disable react/prop-types */
+import { useState, useEffect } from 'react';
+import { STATUS_STEPS, getStatusStepIndex, getStatusBadgeStyle } from '../utils/orderStatus';
 
 const AdminOrderModal = ({ isOpen, onClose, order, currency = '₹', onStatusUpdate, onDeleteOrder, wishmasters = [], onAssignWishmaster }) => {
-    if (!isOpen || !order) return null;
-
     const {
         _id,
         items = [],
@@ -15,7 +14,7 @@ const AdminOrderModal = ({ isOpen, onClose, order, currency = '₹', onStatusUpd
         payment = false,
         date = Date.now(),
         assignedWarehouse
-    } = order;
+    } = order || {};
 
     const [selectedStatus, setSelectedStatus] = useState(status);
     const [note, setNote] = useState('');
@@ -27,6 +26,18 @@ const AdminOrderModal = ({ isOpen, onClose, order, currency = '₹', onStatusUpd
         setSelectedStatus(status);
         setNote('');
     }, [order, status]);
+
+    if (!isOpen || !order) return null;
+
+    const sellerNames = [
+        ...new Set(
+            items
+                .filter((it) => (it.sellerId && it.sellerId !== 'admin') || (it.storeName && it.storeName !== 'Veloura Official'))
+                .map((it) => it.storeName || 'Seller')
+        ),
+    ];
+    const isSellerFulfilled = sellerNames.length > 0;
+    const isAwaitingSeller = isSellerFulfilled && (status === 'Packing' || status === 'Order Placed' || status === 'Accepted');
 
     const currentStepIndex = getStatusStepIndex(status);
 
@@ -285,16 +296,31 @@ const AdminOrderModal = ({ isOpen, onClose, order, currency = '₹', onStatusUpd
                         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                             <div className="sm:col-span-5">
                                 <label className="text-xs text-gray-500 block mb-1 font-semibold">Target Status</label>
-                                {status === 'Packing' ? (
+                                {isAwaitingSeller ? (
+                                    <div className="space-y-2">
+                                        <div className={`w-full border rounded-xl p-2.5 text-xs font-bold text-center uppercase tracking-wider ${
+                                            status === 'Accepted'
+                                                ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                                                : 'border-amber-200 bg-amber-50 text-amber-800'
+                                        }`}>
+                                            {status === 'Accepted' ? 'Seller Accepted · Packing' : 'Pending Seller Acceptance'}
+                                        </div>
+                                        <p className="text-[11px] text-gray-600 leading-relaxed bg-white border border-gray-200 rounded-xl p-2.5">
+                                            {status === 'Accepted'
+                                                ? `${sellerNames.join(', ')} accepted this order and is currently packing it.`
+                                                : `Waiting for ${sellerNames.join(', ')} to accept and pack this order before admin dispatch controls unlock.`}
+                                        </p>
+                                    </div>
+                                ) : (status === 'Packing' || status === 'Order Placed') ? (
                                     <div className="space-y-2">
                                         <div className="w-full border border-blue-200 bg-blue-50 rounded-xl p-2.5 text-xs font-bold text-blue-700 text-center uppercase tracking-wider">
-                                            New Order Received
+                                            New In-House Order Received
                                         </div>
                                         <button
                                             type="button"
                                             disabled={isUpdating}
                                             onClick={() => onStatusUpdate(_id, 'Packed', note)}
-                                            className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs"
+                                            className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
                                         >
                                             {isUpdating ? 'Updating...' : 'Pack Order'}
                                         </button>
@@ -368,28 +394,31 @@ const AdminOrderModal = ({ isOpen, onClose, order, currency = '₹', onStatusUpd
                                 <label className="text-xs text-gray-500 block mb-1 font-semibold">Courier Tracking Note / AWB Number (Optional)</label>
                                 <input
                                     type="text"
-                                    placeholder="e.g. Handed over to BlueDart courier AWB #92019"
+                                    disabled={isAwaitingSeller}
+                                    placeholder={isAwaitingSeller ? 'Unlocks once seller accepts and packs this order' : 'e.g. Handed over to BlueDart courier AWB #92019'}
                                     value={note}
                                     onChange={(e) => setNote(e.target.value)}
-                                    className="w-full border border-gray-300 rounded-xl p-2.5 text-xs focus:ring-2 focus:ring-black bg-white"
+                                    className={`w-full border border-gray-300 rounded-xl p-2.5 text-xs focus:ring-2 focus:ring-black ${isAwaitingSeller ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white'}`}
                                 />
                             </div>
                         </div>
 
-                        <div className="flex justify-end pt-1">
-                            <button
-                                type="button"
-                                disabled={isUpdating || (selectedStatus === status && !note)}
-                                onClick={() => setShowConfirmModal(true)}
-                                className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs ${
-                                    isUpdating || (selectedStatus === status && !note)
-                                        ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                                        : 'bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer active:scale-95'
-                                }`}
-                            >
-                                {isUpdating ? 'Updating Status...' : 'Apply Status Update'}
-                            </button>
-                        </div>
+                        {!isAwaitingSeller && (
+                            <div className="flex justify-end pt-1">
+                                <button
+                                    type="button"
+                                    disabled={isUpdating || (selectedStatus === status && !note)}
+                                    onClick={() => setShowConfirmModal(true)}
+                                    className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-xs ${
+                                        isUpdating || (selectedStatus === status && !note)
+                                            ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                                            : 'bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer active:scale-95'
+                                    }`}
+                                >
+                                    {isUpdating ? 'Updating Status...' : 'Apply Status Update'}
+                                </button>
+                            </div>
+                        )}
                     </div>
 
                     {/* Progress Stepper View */}
@@ -436,7 +465,7 @@ const AdminOrderModal = ({ isOpen, onClose, order, currency = '₹', onStatusUpd
                                         <div>
                                             <span className="font-bold text-gray-900">{h.status}</span>
                                             <span className="text-gray-400 text-[11px] ml-2">by {h.updatedBy || 'Admin'}</span>
-                                            {h.note && <p className="text-gray-600 mt-1 italic">"{h.note}"</p>}
+                                            {h.note && <p className="text-gray-600 mt-1 italic">&ldquo;{h.note}&rdquo;</p>}
                                         </div>
                                         <span className="text-[11px] text-gray-400 font-mono shrink-0 ml-2">
                                             {new Date(h.timestamp).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' })}
@@ -469,7 +498,7 @@ const AdminOrderModal = ({ isOpen, onClose, order, currency = '₹', onStatusUpd
                         </p>
                         {note && (
                             <div className="p-3 bg-gray-50 rounded-xl border text-xs text-gray-600">
-                                <strong>Tracking Note:</strong> "{note}"
+                                <strong>Tracking Note:</strong> &ldquo;{note}&rdquo;
                             </div>
                         )}
                         <div className="flex items-center justify-end gap-3 pt-2">

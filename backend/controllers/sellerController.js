@@ -8,7 +8,7 @@ import orderModel from "../models/orderModel.js";
 import reviewModel from "../models/reviewModel.js";
 import payoutModel from "../models/payoutModel.js";
 import settingsModel from "../models/settingsModel.js";
-import { sendNotification, getIO, emitProductUpdate, emitOrderUpdate } from "../config/socket.js";
+import { sendNotification, getIO, emitProductUpdate, emitOrderUpdate, emitSellerUpdate, emitFinanceUpdate } from "../config/socket.js";
 import { clearProductCache } from "../config/redis.js";
 import { calculateSellerShare } from "../utils/financeUtils.js";
 import { autoAssignToDeliveryBoy } from "./orderController.js";
@@ -54,6 +54,7 @@ const registerSeller = async (req, res) => {
 
         const user = await newSeller.save();
         const token = createToken(user._id);
+        emitSellerUpdate(user);
 
         res.json({
             success: true,
@@ -100,6 +101,7 @@ const applyForSeller = async (req, res) => {
         user.sellerRejectionReason = '';
 
         await user.save();
+        emitSellerUpdate(user);
 
         res.json({
             success: true,
@@ -209,6 +211,7 @@ const updateSellerProfile = async (req, res) => {
         if (bankDetails) updateData.bankDetails = bankDetails;
 
         const updatedUser = await userModel.findByIdAndUpdate(req.sellerId, updateData, { new: true }).select('-password');
+        emitSellerUpdate(updatedUser);
 
         res.json({ success: true, message: "Profile updated successfully", profile: updatedUser });
     } catch (error) {
@@ -1155,53 +1158,75 @@ const getAdvancedProductAnalytics = async (req, res) => {
     }
 };
 
+const roundCurrency = (n) => Math.round((Number(n || 0) + Number.EPSILON) * 100) / 100;
+
+const computeSingleSellerEarnings = async (sellerId) => {
+    const [settings, orders, payouts, seller] = await Promise.all([
+        settingsModel.findOne().select('platformCommission').lean(),
+        orderModel.find({ "items.sellerId": String(sellerId) })
+            .select('items status paymentMethod payment subtotal amount tax platformFee deliveryFee couponDiscount')
+            .lean(),
+        payoutModel.find({ sellerId: String(sellerId) }).sort({ date: -1 }).lean(),
+        userModel.findById(sellerId).select('bankDetails storeName name razorpayAccountId').lean()
+    ]);
+
+    const commissionRate = settings ? (settings.platformCommission / 100) : 0.10;
+    const commissionRatePct = settings ? settings.platformCommission : 10;
+
+    let totalEarnings = 0;
+    let pendingEarnings = 0;
+    let automatedPaid = 0;
+
+    orders.forEach((order) => {
+        const { sellerShare, sellerItems } = calculateSellerShare(order, sellerId, commissionRate);
+
+        if (order.status === 'Delivered') {
+            totalEarnings += sellerShare;
+            const hasRazorpayAccount = sellerItems.some(i => i.razorpayAccountId);
+            if (order.paymentMethod === 'Razorpay' && order.payment && hasRazorpayAccount) {
+                automatedPaid += sellerShare;
+            }
+        } else if (order.status !== 'Cancelled' && order.status !== 'Delivery Failed' && order.status !== 'Returned') {
+            pendingEarnings += sellerShare;
+        }
+    });
+
+    const completedPayouts = payouts
+        .filter(p => p.status === 'completed')
+        .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+    const pendingPayouts = payouts
+        .filter(p => p.status === 'pending')
+        .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+    const availableBalance = Math.max(0, roundCurrency(totalEarnings - automatedPaid - completedPayouts - pendingPayouts));
+
+    return {
+        seller,
+        payouts,
+        summary: {
+            totalEarnings: roundCurrency(totalEarnings),
+            pendingEarnings: roundCurrency(pendingEarnings),
+            completedPayouts: roundCurrency(completedPayouts + automatedPaid),
+            pendingPayouts: roundCurrency(pendingPayouts),
+            availableBalance,
+            commissionRatePct
+        },
+        bankDetails: seller?.bankDetails || {}
+    };
+};
+
 // 10. Earnings & Payouts
 const getEarnings = async (req, res) => {
     try {
-        const sellerId = req.sellerId;
-
-        let settings = await settingsModel.findOne();
-        const commissionRate = settings ? (settings.platformCommission / 100) : 0.10;
-
-        const orders = await orderModel.find({ "items.sellerId": sellerId });
-        
-        let totalEarnings = 0;
-        let pendingEarnings = 0;
-
-        orders.forEach(order => {
-            const { sellerShare } = calculateSellerShare(order, sellerId, commissionRate);
-
-            if (order.status === 'Delivered') {
-                if (order.paymentMethod === 'COD' && order.payment === false) {
-                    // COD delivered but cash not remitted/collected yet
-                    pendingEarnings += sellerShare;
-                } else {
-                    totalEarnings += sellerShare;
-                }
-            } else if (order.status !== 'Cancelled') {
-                pendingEarnings += sellerShare;
-            }
-        });
-
-        const payouts = await payoutModel.find({ sellerId }).sort({ date: -1 });
-
-        const completedPayouts = payouts
-            .filter(p => p.status === 'completed')
-            .reduce((sum, p) => sum + p.amount, 0);
-
-        const availableBalance = Math.max(0, totalEarnings - completedPayouts);
-
+        const result = await computeSingleSellerEarnings(req.sellerId);
         res.json({
             success: true,
-            summary: {
-                totalEarnings,
-                pendingEarnings,
-                completedPayouts,
-                availableBalance
-            },
-            payouts
+            summary: result.summary,
+            bankDetails: result.bankDetails,
+            storeName: result.seller?.storeName || result.seller?.name || '',
+            payouts: result.payouts
         });
-
     } catch (error) {
         res.json({ success: false, message: error.message });
     }
@@ -1210,29 +1235,62 @@ const getEarnings = async (req, res) => {
 const requestPayout = async (req, res) => {
     try {
         const sellerId = req.sellerId;
-        const { amount } = req.body;
+        const { amount, bankDetails: submittedBank } = req.body;
+        const reqAmount = roundCurrency(Number(amount));
 
-        if (!amount || amount <= 0) {
+        if (!reqAmount || reqAmount <= 0) {
             return res.json({ success: false, message: "Please enter a valid payout amount" });
         }
 
         const seller = await userModel.findById(sellerId);
+        if (!seller) {
+            return res.json({ success: false, message: "Seller account not found" });
+        }
+
+        // Allow seller to provide/update bank A/C right with payout request if missing or updated
+        if (submittedBank && submittedBank.accountNumber && submittedBank.ifscCode) {
+            seller.bankDetails = {
+                accountHolder: submittedBank.accountHolder || seller.name || '',
+                accountNumber: String(submittedBank.accountNumber).trim(),
+                bankName: submittedBank.bankName || '',
+                ifscCode: String(submittedBank.ifscCode).trim().toUpperCase()
+            };
+            await seller.save();
+        }
+
         if (!seller.bankDetails || !seller.bankDetails.accountNumber) {
-            return res.json({ success: false, message: "Please update your bank details in Store Profile before requesting a payout" });
+            return res.json({ success: false, message: "Please add your Bank Account details before requesting a payout" });
+        }
+
+        const { summary } = await computeSingleSellerEarnings(sellerId);
+        if (reqAmount > summary.availableBalance + 0.01) {
+            return res.json({
+                success: false,
+                message: `Requested amount exceeds your available balance (₹${summary.availableBalance})`
+            });
         }
 
         const newPayout = new payoutModel({
-            sellerId,
-            amount: Number(amount),
+            sellerId: String(sellerId),
+            userType: 'seller',
+            amount: reqAmount,
             status: 'pending',
+            paymentMethod: 'Bank Transfer',
             bankDetails: seller.bankDetails,
             date: Date.now()
         });
 
         await newPayout.save();
 
-        res.json({ success: true, message: "Payout request submitted successfully!" });
+        await sendNotification(
+            'admin',
+            null,
+            'Seller Payout Request',
+            `${seller.storeName || seller.name} requested ₹${reqAmount} to Bank A/C ending ${String(seller.bankDetails.accountNumber).slice(-4)}.`
+        );
+        emitFinanceUpdate(String(sellerId));
 
+        res.json({ success: true, message: `Payout request of ₹${reqAmount} submitted to Admin!`, payout: newPayout });
     } catch (error) {
         res.json({ success: false, message: error.message });
     }

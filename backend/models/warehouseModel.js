@@ -14,5 +14,7 @@ const warehouseSchema = new mongoose.Schema({
     createdAt: { type: Number, default: Date.now }
 });
 
+warehouseSchema.index({ isActive: 1, city: 1 });
+
 const warehouseModel = mongoose.models.warehouse || mongoose.model('warehouse', warehouseSchema);
 export default warehouseModel;
